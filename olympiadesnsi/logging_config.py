@@ -1,5 +1,5 @@
 def construire_logging(debug):
-    niveau = "DEBUG" if debug else "WARNING"
+    niveau = "WARNING" if debug else "WARNING"
 
     return {
         "version": 1,

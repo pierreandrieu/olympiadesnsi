@@ -146,6 +146,23 @@ class InscriptionOlympiades(models.Model):
             models.Index(fields=["code_uai"]),
         ]
 
+    @classmethod
+    def lignes_export(cls, epreuve):
+        return (
+            cls.objects.filter(epreuve=epreuve)
+            .order_by("code_uai", "email_enseignant")
+            .values_list(
+                "etablissement__nom",
+                "etablissement__commune",
+                "code_uai",
+                "etablissement__email",
+                "nom_enseignant",
+                "email_enseignant",
+                "nb_candidats_ecrit",
+                "nb_equipes_pratique",
+            )
+        )
+
     def __str__(self) -> str:
         return f"{self.code_uai} ({self.email_enseignant}) - {self.epreuve_id}"
 

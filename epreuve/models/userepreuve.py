@@ -3,7 +3,7 @@ from typing import List, Optional
 from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 
 class UserEpreuve(models.Model):
@@ -24,6 +24,19 @@ class UserEpreuve(models.Model):
         ]
 
         unique_together = ['participant', 'epreuve']
+
+    @classmethod
+    def pour_participant(cls, participant: User) -> models.QuerySet["UserEpreuve"]:
+        return cls.objects.filter(participant=participant).select_related("epreuve")
+
+    def est_terminee_a(self, instant: datetime) -> bool:
+        if self.epreuve.date_fin < instant:
+            return True
+
+        if self.debut_epreuve and self.epreuve.temps_limite:
+            return self.debut_epreuve + timedelta(minutes=self.epreuve.duree) < instant
+
+        return False
 
     def set_anonymat(self, anonymats: List[str]) -> None:
         """

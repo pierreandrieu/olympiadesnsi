@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Count, Exists, OuterRef
 from django.contrib.auth.models import User, Group
 from django.core.cache import cache
 # from inscription.models import InscriptionExterne
@@ -7,6 +8,29 @@ from olympiadesnsi.utils import encode_id
 
 
 class GroupeParticipant(models.Model):
+    @classmethod
+    def pour_referent(cls, referent: User) -> models.QuerySet["GroupeParticipant"]:
+        return cls.objects.filter(referent=referent)
+
+    @classmethod
+    def pour_liste_organisateur(cls, referent: User) -> models.QuerySet["GroupeParticipant"]:
+        return (
+            cls.pour_referent(referent)
+            .select_related("inscription_externe__inscripteur")
+            .annotate(nombre_membres=Count("membres"))
+            .order_by("nom", "pk")
+        )
+
+    def identifiants_participants(self):
+        return self.participants().values_list("username", flat=True)
+
+    def participants_exclusifs(self) -> models.QuerySet[User]:
+        """Renvoie les participants dont ce groupe est la seule appartenance."""
+        autres_appartenances = ParticipantEstDansGroupe.objects.filter(
+            utilisateur_id=OuterRef("pk")
+        ).exclude(groupe_id=self.pk)
+        return self.participants().filter(~Exists(autres_appartenances))
+
     def get_nombre_participants(self) -> int:
         """
         Renvoie le nombre de participants dans le groupe.

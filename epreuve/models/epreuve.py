@@ -63,6 +63,32 @@ class Epreuve(models.Model):
         """
         return User.objects.filter(appartenances__groupe__epreuves=self).distinct()
 
+    @classmethod
+    def pour_comite(cls, organisateur: User) -> QuerySet["Epreuve"]:
+        """Renvoie les épreuves dont l'organisateur est membre du comité."""
+        return cls.objects.filter(comite=organisateur)
+
+    @classmethod
+    def pour_liste_organisateur(cls, organisateur: User) -> QuerySet["Epreuve"]:
+        return (
+            cls.pour_comite(organisateur)
+            .select_related("referent")
+            .only("id", "nom", "referent__username")
+            .order_by("-pk")
+        )
+
+    def exercices_ordonnes(self) -> QuerySet["Exercice"]:
+        return self.get_exercices().order_by("numero", "pk")
+
+    def exercices_pour_gestion(self) -> QuerySet["Exercice"]:
+        return self.exercices_ordonnes().only("id", "titre", "numero")
+
+    def groupes_pour_gestion(self) -> QuerySet[GroupeParticipant]:
+        return self.groupes_participants.only("id", "nom").order_by("nom", "pk")
+
+    def membres_pour_gestion(self) -> QuerySet[User]:
+        return self.comite.only("id", "username").order_by("username", "pk")
+
     def get_exercices(self) -> QuerySet['Exercice']:
         """
         Renvoie tous les exercices associés à cette épreuve.
