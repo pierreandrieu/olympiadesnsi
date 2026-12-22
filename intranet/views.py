@@ -316,7 +316,9 @@ def gerer_epreuve(request: HttpRequest, epreuve_id: int, section: str) -> HttpRe
     if section == "exercices":
         contexte["exercices"] = epreuve.exercices_pour_gestion()
     elif section == "groupes":
-        contexte["groupes"] = epreuve.groupes_pour_gestion()
+        groupes = list(epreuve.groupes_pour_gestion())
+        contexte["groupes"] = groupes
+        contexte["total_equipes_inscrites"] = sum(len(groupe.equipes_inscrites) for groupe in groupes)
     elif section == "comite":
         contexte["membres"] = epreuve.membres_pour_gestion()
     elif section != "suppression":

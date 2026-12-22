@@ -5,10 +5,10 @@ from django.db import models, transaction
 from django.utils import timezone
 from django.utils.text import slugify
 from django.contrib.auth.models import User
-from django.db.models import CheckConstraint, Q, F, QuerySet
+from django.db.models import CheckConstraint, Q, F, Prefetch, QuerySet
 from epreuve.utils import get_cache_key_liste_epreuves_publiques
 from inscription.models import InscriptionDomaine
-from participants.models import GroupeParticipant
+from participants.models import GroupeParticipant, ParticipantEstDansGroupe
 from olympiadesnsi.constants import MAX_TAILLE_NOM
 from olympiadesnsi.utils import encode_id
 
@@ -92,7 +92,16 @@ class Epreuve(models.Model):
         return GroupeParticipant.pour_referent(referent).filter(statut="VALIDE").exclude(epreuves=self)
 
     def groupes_pour_gestion(self) -> QuerySet[GroupeParticipant]:
-        return self.groupes_participants.only("id", "nom").order_by("nom", "pk")
+        appartenances = (
+            ParticipantEstDansGroupe.objects.select_related("utilisateur")
+            .only("groupe", "utilisateur__username")
+            .order_by("utilisateur__username")
+        )
+        return (
+            self.groupes_participants.only("id", "nom")
+            .prefetch_related(Prefetch("membres", queryset=appartenances, to_attr="equipes_inscrites"))
+            .order_by("nom", "pk")
+        )
 
     def membres_pour_gestion(self) -> QuerySet[User]:
         return self.comite.only("id", "username").order_by("username", "pk")

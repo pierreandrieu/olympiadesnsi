@@ -55,11 +55,24 @@
                 {% endfor %}
             </ul>
         {% elif section == "groupes" %}
+            <p class="mb-3"><strong>{{ total_equipes_inscrites }} équipe{{ total_equipes_inscrites|pluralize }} inscrite{{ total_equipes_inscrites|pluralize }}</strong> au total</p>
             <a class="btn btn-primary mb-3" href="{% url 'inscrire_groupes_epreuve' hash_epreuve %}">Inscrire des groupes</a>
             <ul class="list-group">
                 {% for groupe in groupes %}
-                    <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <span class="text-break">{{ groupe.nom }}</span>
+                    <li class="list-group-item d-flex flex-wrap align-items-start justify-content-between gap-2">
+                        <details class="flex-grow-1 text-break">
+                            <summary>
+                                {{ groupe.nom }}
+                                <span class="badge rounded-pill bg-secondary">{{ groupe.equipes_inscrites|length }} ID</span>
+                            </summary>
+                            <ul class="mt-2 mb-0 overflow-auto" style="max-height: 12rem;">
+                                {% for appartenance in groupe.equipes_inscrites %}
+                                    <li><code>{{ appartenance.utilisateur.username }}</code></li>
+                                {% empty %}
+                                    <li>Aucun identifiant dans ce groupe.</li>
+                                {% endfor %}
+                            </ul>
+                        </details>
                         {% if est_referent %}
                             <form method="post" action="{% url 'desinscrire_groupe_epreuve' hash_epreuve groupe.hashid %}"
                                   onsubmit="return confirm('Désinscrire ce groupe de l’épreuve ?');">
