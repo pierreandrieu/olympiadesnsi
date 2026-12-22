@@ -1,9 +1,9 @@
 $(document).ready(function () {
-    // Vérifie si originalData a bien été injecté depuis le template
-    if (typeof originalData === 'undefined') {
-        console.error("Données manquantes : la variable 'originalData' n'est pas définie.");
+    const elementRendus = document.getElementById('rendus-participants');
+    if (!elementRendus) {
         return;
     }
+    const originalData = JSON.parse(elementRendus.textContent);
 
     // Fonction pour initialiser DataTables
     function initDataTable() {
@@ -37,13 +37,21 @@ $(document).ready(function () {
         });
     }
 
+    function formaterCellule(valeur, largeur) {
+        const cellule = document.createElement('div');
+        cellule.className = 'scrollable-cell';
+        cellule.style.width = largeur;
+        cellule.textContent = valeur;
+        return cellule.outerHTML;
+    }
+
     function transformDataForDataTable(data) {
-        return data.map(item => ({
-            username: `<div class="scrollable-cell" style="width:100px;">${item.username}</div>`,
-            exerciceId: `<div class="scrollable-cell" style="width:100px;">${item.exerciceId}</div>`,
-            exerciceTitre: `<div class="scrollable-cell" style="width:100px;">${item.exerciceTitre}</div>`,
-            solution: `<div class="scrollable-cell" style="width:200px;">${item.solution}</div>`,
-            expected: `<div class="scrollable-cell" style="width:200px;">${item.expected}</div>`
+        return data.map(rendu => ({
+            username: formaterCellule(rendu.username, '100px'),
+            exerciceId: formaterCellule(rendu.exerciceId, '100px'),
+            exerciceTitre: formaterCellule(rendu.exerciceTitre, '100px'),
+            solution: formaterCellule(rendu.solution, '200px'),
+            expected: formaterCellule(rendu.expected, '200px')
         }));
     }
 

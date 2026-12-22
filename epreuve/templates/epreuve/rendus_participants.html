@@ -113,10 +113,7 @@
 {% endblock %}
 {% block scripts %}
 
-    <script>
-        // Injection de données JS depuis Django
-        const originalData = {{ data_for_js|safe }};
-    </script>
+    {{ data_for_js|json_script:"rendus-participants" }}
     <script src="{% static 'js/data_tables_custom.js' %}?v={{ STATIC_VERSION }}"></script>
 
 
