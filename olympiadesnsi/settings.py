@@ -79,9 +79,12 @@ def _parser_date_limite_inscription():
 OLYMPIADES_DATE_LIMITE_INSCRIPTION = _parser_date_limite_inscription()
 
 RATELIMIT_USE_X_FORWARDED_FOR = config(
-    'RATELIMIT_USE_X_FORWARDED_FOR',
-    default=not DEBUG,  # True en prod, False en local
-    cast=bool
+    "RATELIMIT_USE_X_FORWARDED_FOR",
+    default=False,
+    cast=bool,
+)
+RATELIMIT_IP_META_KEY = (
+    "HTTP_X_FORWARDED_FOR" if RATELIMIT_USE_X_FORWARDED_FOR else None
 )
 # SECURITY WARNING: don't run with debug turned on in production!
 
@@ -190,6 +193,15 @@ CACHES = {
         }
     }
 }
+
+url_redis_ratelimit = config("RATELIMIT_REDIS_URL", default="")
+
+if url_redis_ratelimit:
+    CACHES["ratelimit"] = {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": url_redis_ratelimit,
+    }
+    RATELIMIT_USE_CACHE = "ratelimit"
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.0/topics/i18n/

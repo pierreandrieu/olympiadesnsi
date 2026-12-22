@@ -1,6 +1,16 @@
 name: olympiadesnsi
 
 services:
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   web:
     build: .
     restart: unless-stopped
@@ -9,6 +19,8 @@ services:
       - "127.0.0.1:8002:8000"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     logging:
       driver: local
