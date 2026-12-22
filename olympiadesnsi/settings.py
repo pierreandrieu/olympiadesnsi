@@ -17,7 +17,7 @@ from django.utils.dateparse import parse_datetime
 from dotenv import load_dotenv
 import os
 from decouple import Config, Csv, AutoConfig
-from .logging_config import LOGGING, construire_logging
+from .logging_config import construire_logging
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
