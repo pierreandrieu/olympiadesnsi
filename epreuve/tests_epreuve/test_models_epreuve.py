@@ -86,23 +86,15 @@ class EpreuveModelTests(TestCase):
         self.assertEqual(cache.get(f"epreuve_{epreuve.id}_nombre_participants"), 0)
 
 
-class AccueilViewTests(TestCase):
-    def setUp(self):
-        cache.clear()
+class EpreuvesPubliquesTests(TestCase):
+    def test_seules_les_epreuves_avec_inscription_externe_sont_publiques(self):
+        referent = User.objects.create_user(username="referent")
+        debut = timezone.now()
+        parametres = {"referent": referent, "date_debut": debut, "date_fin": debut + timedelta(hours=1)}
+        publique = Epreuve.objects.create(nom="Visible", inscription_externe=True, **parametres)
+        Epreuve.objects.create(nom="Privée", inscription_externe=False, **parametres)
 
-        self.user = User.objects.create(username="viewuser")
-        self.epreuve_publique = Epreuve.objects.create(
-            nom="Visible", code="", date_debut=timezone.now(),
-            date_fin=timezone.now() + timedelta(hours=1),
-            referent=self.user, inscription_externe=True
-        )
-
-    def test_accueil_vue_affiche_epreuve(self):
-        client = Client()
-        response = client.get("/")
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Visible")
+        self.assertQuerySetEqual(Epreuve.liste_epreuves_publiques(), [publique])
 
 
 class EpreuveCacheTest(TestCase):

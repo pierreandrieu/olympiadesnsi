@@ -29,7 +29,7 @@ class LoginViewsTests(TestCase):
         self.user_organisateur = User.objects.create_user(username='bob', password='admin123')
         self.user_organisateur.groups.add(self.groupe_organisateur)
 
-        self.user_sans_password = User.objects.create(username='charlie', is_active=True)
+        self.user_sans_password = User.objects.create_user(username='charlie', password=None)
         self.user_inactif = User.objects.create(username='david', is_active=False)
 
         self.epreuve = Epreuve.objects.create(

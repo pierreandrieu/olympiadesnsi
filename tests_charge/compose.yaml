@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: olympiades_charge
+      POSTGRES_USER: olympiades_charge
+      POSTGRES_PASSWORD: charge_locale
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - donnees_charge:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "olympiades_charge", "-d", "olympiades_charge"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+volumes:
+  donnees_charge:
