@@ -16,12 +16,13 @@ from django.contrib import messages
 from django.urls import reverse
 from epreuve.models import Epreuve, Exercice, JeuDeTest, MembreComite, UserEpreuve, UserExercice
 from epreuve.forms import ExerciceForm, AjoutOrganisateurForm
+from epreuve.services.ouverture import preparer_exercices_participant, temps_restant_a_ouverture
 from epreuve.services.resultats import exporter_rendus, preparer_rendus_participants
 from epreuve.utils import est_valide_reponse_jeu_de_test
 from participants.models import GroupeParticipant
 import olympiadesnsi.decorators as decorators
 import json
-from typing import List, Optional, Dict, Set, Tuple, cast, Any, Union
+from typing import List, Optional, Dict, Set, Tuple, Any, Union
 
 from olympiadesnsi.constants import MAX_CODE_LENGTH, MAX_REPONSE_LENGTH
 from olympiadesnsi.utils import encode_id
@@ -179,96 +180,23 @@ def detail_epreuve(request: HttpRequest, epreuve_id: int) -> HttpResponse:
 @login_required
 @decorators.participant_inscrit_a_epreuve_required
 def afficher_epreuve(request: HttpRequest, epreuve_id: int) -> HttpResponse:
-    """
-    Affiche les détails d'une épreuve pour un participant inscrit, incluant les exercices associés
-    et le temps restant si l'épreuve est limitée dans le temps.
-
-    La fonction filtre les exercices en fonction du mode de l'épreuve (tous les exercices ou un par un)
-    et prépare les données pour affichage dans un format JSON utilisé par le frontend.
-
-    Args:
-        request (HttpRequest): La requête HTTP reçue.
-        epreuve_id (int): L'identifiant de l'épreuve concernée.
-
-    Returns:
-        HttpResponse: La réponse HTTP avec le rendu du template `afficher_epreuve.html`.
-    """
-    # Récupération de l'utilisateur connecté et de l'épreuve depuis le décorateur.
-    user: User = cast(User, request.user)
-
-    epreuve: Optional[Epreuve] = getattr(request, 'epreuve', None)
-    url_soumission = reverse("soumettre", kwargs={"hash_epreuve_id": encode_id(epreuve.id)})
-
+    epreuve = request.epreuve
     if epreuve.pas_commencee():
-        return render(request, 'epreuve/erreurs/epreuve_pas_encore_ouverte.html')
+        return render(request, "epreuve/erreurs/epreuve_pas_encore_ouverte.html")
 
     if epreuve.est_close():
-        return render(request, 'epreuve/erreurs/epreuve_terminee.html')
+        return render(request, "epreuve/erreurs/epreuve_terminee.html")
 
-    # Calcul du temps restant pour compléter l'épreuve, si applicable.
-    temps_restant: Optional[int] = None
-    if epreuve and epreuve.temps_limite:
-        user_epreuve, _ = UserEpreuve.objects.get_or_create(participant=user, epreuve=epreuve)
-        if not user_epreuve.debut_epreuve:
-            # Convertit la durée de l'épreuve en minutes en un objet timedelta
-            user_epreuve.debut_epreuve = timezone.now()
-            user_epreuve.save()
+    temps_restant = temps_restant_a_ouverture(epreuve, request.user)
+    if temps_restant is not None and temps_restant < 1:
+        return render(request, "epreuve/erreurs/temps_ecoule.html")
 
-        # Calcul du temps restant
-        temps_restant = user_epreuve.temps_restant()
-        if temps_restant < 1:
-            return render(request, 'epreuve/erreurs/temps_ecoule.html')
-
-    # Sélection de tous les exercices associés à l'épreuve, ordonnés par leur numéro.
-    exercices: List[Exercice] = list(Exercice.objects.filter(epreuve=epreuve).order_by('numero'))
-    exercice_a_traiter_si_un_par_un: Optional[Exercice] = None
-    for exercice in exercices:
-        user_exercice, _ = UserExercice.objects.get_or_create(exercice=exercice, participant=user)
-        if not user_exercice.solution_instance_participant or not user_exercice.code_participant:
-            exercice_a_traiter_si_un_par_un = exercice
-        if exercice.avec_jeu_de_test and not user_exercice.jeu_de_test:
-            user_exercice.jeu_de_test = exercice.pick_jeu_de_test()
-            user_exercice.save()
-
-    # Si l'épreuve impose de passer les exercices un par un, filtrer pour ne garder que le premier non complété.
-    if epreuve and epreuve.exercices_un_par_un:
-        exercices = [exercice_a_traiter_si_un_par_un]
-
-    # Préparation des données des exercices pour le frontend.
-    exercices_json_list: List[Dict[str, object]] = []
-    for ex in exercices:
-        user_exercice, _ = UserExercice.objects.get_or_create(exercice=ex, participant=user)
-        jeu_de_test: Optional[JeuDeTest] = user_exercice.jeu_de_test
-
-        exercice_dict: Dict[str, object] = {
-            'id': ex.id,
-            'titre': ex.titre,
-            'bareme': ex.bareme,
-            'enonce': ex.enonce,
-            'enonce_code': ex.enonce_code,
-            'type_exercice': ex.type_exercice,
-            'avec_jeu_de_test': ex.avec_jeu_de_test,
-            'reponse_jeu_de_test_enregistree': user_exercice.solution_instance_participant,
-            'code_enregistre': user_exercice.code_participant,
-            'code_a_soumettre': ex.code_a_soumettre,
-            'nb_soumissions_restantes': ex.nombre_max_soumissions - user_exercice.nb_soumissions,
-            'nb_max_soumissions': ex.nombre_max_soumissions,
-            'retour_en_direct': ex.retour_en_direct,
-            'instance_de_test': jeu_de_test.instance if jeu_de_test else "",
-            'reponse_valide': str(user_exercice.solution_instance_participant).split() == (
-                str(jeu_de_test.reponse).split() if jeu_de_test else ""),
-            "lecture_seule": False,
-        }
-
-        exercices_json_list.append(exercice_dict)
-
-    # Conversion des données des exercices en JSON pour utilisation côté client.
-    exercices_json: str = json.dumps(exercices_json_list)
-    return render(request, 'epreuve/afficher_epreuve.html', {
-        'epreuve': epreuve,
-        'exercices_json': exercices_json,
-        'temps_restant': temps_restant,
-        'url': url_soumission,
+    exercices = preparer_exercices_participant(epreuve, request.user)
+    return render(request, "epreuve/afficher_epreuve.html", {
+        "epreuve": epreuve,
+        "exercices_json": json.dumps(exercices),
+        "temps_restant": temps_restant,
+        "url": reverse("soumettre", kwargs={"hash_epreuve_id": encode_id(epreuve.id)}),
         "template_base": "olympiadesnsi/base_participant.html",
     })
 
