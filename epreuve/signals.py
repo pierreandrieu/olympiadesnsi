@@ -18,10 +18,10 @@ def _cle_cache_nb_participants(epreuve_id: int) -> str:
 
 def _modele_groupe_participe_a_epreuve() -> Type[models.Model]:
     """
-    Récupère dynamiquement le modèle through `inscription.GroupeParticipeAEpreuve`.
+    Récupère dynamiquement le modèle through `epreuve.GroupeParticipeAEpreuve`.
     Évite les imports directs et les dépendances circulaires.
     """
-    return apps.get_model("inscription", "GroupeParticipeAEpreuve")
+    return apps.get_model("epreuve", "GroupeParticipeAEpreuve")
 
 
 def _modele_participant_est_dans_groupe() -> Type[models.Model]:

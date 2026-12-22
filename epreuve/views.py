@@ -20,7 +20,6 @@ from django.urls import reverse
 from epreuve.models import Epreuve, Exercice, JeuDeTest, MembreComite, UserEpreuve, UserExercice
 from epreuve.forms import ExerciceForm, AjoutOrganisateurForm
 from epreuve.utils import est_valide_reponse_jeu_de_test
-from inscription.models import GroupeParticipeAEpreuve
 from participants.models import GroupeParticipant
 import olympiadesnsi.decorators as decorators
 import json
@@ -460,12 +459,7 @@ def inscrire_groupes_epreuve(request: HttpRequest, epreuve_id: int) -> HttpRespo
 
             messages.success(request, "Les groupes et leurs membres ont été inscrits avec succès à l'épreuve.")
             return redirect('espace_organisateur')
-    else:
-        # Récupère les groupes non encore inscrits à cette épreuve pour les afficher dans le formulaire.
-        groupes_inscrits_ids: List[int] = list(GroupeParticipeAEpreuve.objects.filter(
-            epreuve=epreuve).values_list('groupe__id', flat=True))
-        groupes_non_inscrits: QuerySet[GroupeParticipant] = (
-            GroupeParticipant.objects.filter(referent=request.user, statut="VALIDE").exclude(id__in=groupes_inscrits_ids))
+    groupes_non_inscrits = epreuve.groupes_disponibles_pour_inscription(request.user)
 
     return render(request, 'epreuve/inscrire_groupes_epreuve.html',
                   {'epreuve': epreuve, 'groupes': groupes_non_inscrits})

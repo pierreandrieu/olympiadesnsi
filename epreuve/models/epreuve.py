@@ -7,10 +7,12 @@ from django.utils.text import slugify
 from django.contrib.auth.models import User
 from django.db.models import CheckConstraint, Q, F, QuerySet
 from epreuve.utils import get_cache_key_liste_epreuves_publiques
-from inscription.models import GroupeParticipeAEpreuve, InscriptionDomaine
+from inscription.models import InscriptionDomaine
 from participants.models import GroupeParticipant
 from olympiadesnsi.constants import MAX_TAILLE_NOM
 from olympiadesnsi.utils import encode_id
+
+from .groupe_participe_a_epreuve import GroupeParticipeAEpreuve
 if TYPE_CHECKING:
     from epreuve.models import Exercice, JeuDeTest
 
@@ -33,7 +35,7 @@ class Epreuve(models.Model):
     temps_limite = models.BooleanField(default=False)
     inscription_externe = models.BooleanField(default=False)
     groupes_participants = models.ManyToManyField(GroupeParticipant, related_name='epreuves',
-                                                  through='inscription.GroupeParticipeAEpreuve')
+                                                  through='epreuve.GroupeParticipeAEpreuve')
     comite = models.ManyToManyField(User, related_name='epreuves_comite', through='MembreComite')
     annale = models.ForeignKey(
         'self',  # auto-référence
@@ -82,6 +84,12 @@ class Epreuve(models.Model):
 
     def exercices_pour_gestion(self) -> QuerySet["Exercice"]:
         return self.exercices_ordonnes().only("id", "titre", "numero")
+
+    def groupe_est_inscrit(self, groupe: GroupeParticipant) -> bool:
+        return self.groupes_participants.filter(pk=groupe.pk).exists()
+
+    def groupes_disponibles_pour_inscription(self, referent: User) -> QuerySet[GroupeParticipant]:
+        return GroupeParticipant.pour_referent(referent).filter(statut="VALIDE").exclude(epreuves=self)
 
     def groupes_pour_gestion(self) -> QuerySet[GroupeParticipant]:
         return self.groupes_participants.only("id", "nom").order_by("nom", "pk")

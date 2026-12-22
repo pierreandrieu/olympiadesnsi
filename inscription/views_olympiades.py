@@ -29,7 +29,7 @@ from inscription.models import (
     InscriptionExterne,
     InscriptionOlympiades,
     InscriptionOlympiadesGroupe,
-    GroupeParticipeAEpreuve, InscriptionAnnales, AnonymatEpreuveEcrite,
+    InscriptionAnnales, AnonymatEpreuveEcrite,
 )
 from inscription.services.olympiades import (
     inscrire_groupe_olympiades_a_epreuve,
@@ -108,7 +108,7 @@ def _supprimer_inscription_olympiades_et_dependances(inscription: InscriptionOly
             .exists()
         )
 
-        if GroupeParticipeAEpreuve.objects.filter(epreuve=epreuve, groupe=groupe).exists():
+        if epreuve.groupe_est_inscrit(groupe):
             epreuve.desinscrire_groupe(groupe)
 
         # Si le groupe est partagé, on ne le supprime pas.

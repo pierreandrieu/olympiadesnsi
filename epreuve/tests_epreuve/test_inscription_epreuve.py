@@ -1,7 +1,6 @@
 from django.test import TestCase
 from django.contrib.auth.models import User
-from epreuve.models import Epreuve
-from inscription.models import GroupeParticipeAEpreuve
+from epreuve.models import Epreuve, GroupeParticipeAEpreuve
 from django.utils.timezone import now
 from datetime import timedelta
 
