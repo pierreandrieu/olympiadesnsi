@@ -21,7 +21,7 @@ from epreuve.models import Epreuve, Exercice, JeuDeTest, MembreComite, UserEpreu
 from epreuve.forms import ExerciceForm, AjoutOrganisateurForm
 from epreuve.utils import est_valide_reponse_jeu_de_test
 from inscription.models import GroupeParticipeAEpreuve
-from intranet.models import GroupeParticipant
+from participants.models import GroupeParticipant
 import olympiadesnsi.decorators as decorators
 import json
 from typing import List, Optional, Dict, Set, Tuple, cast, Any, Union

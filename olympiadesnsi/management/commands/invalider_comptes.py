@@ -4,7 +4,7 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
 
-from intranet.models import ParticipantEstDansGroupe
+from participants.models import ParticipantEstDansGroupe
 from login.utils import genere_participants_uniques
 
 from datetime import datetime

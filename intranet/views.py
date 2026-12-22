@@ -15,7 +15,7 @@ from django.views.decorators.http import require_http_methods
 import olympiadesnsi.constants as constantes
 from epreuve.forms import EpreuveForm
 from epreuve.models import Epreuve
-from intranet.models import GroupeParticipant
+from participants.models import GroupeParticipant
 from olympiadesnsi import decorators
 
 from .services import epreuves as services_epreuves

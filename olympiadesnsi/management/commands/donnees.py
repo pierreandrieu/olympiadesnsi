@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from epreuve.models import Epreuve, UserExercice
 from epreuve.utils import est_valide_reponse_jeu_de_test
 from inscription.models import InscriptionOlympiadesGroupe
-from intranet.models import ParticipantEstDansGroupe
+from participants.models import ParticipantEstDansGroupe
 
 
 class Command(BaseCommand):

@@ -183,7 +183,7 @@ class InscriptionOlympiadesGroupe(models.Model):
     )
 
     groupe = models.ForeignKey(
-        "intranet.GroupeParticipant",
+        "participants.GroupeParticipant",
         on_delete=models.CASCADE,
         related_name="inscriptions_olympiades_associees",
     )
@@ -233,7 +233,7 @@ class InscriptionDomaine(models.Model):
 # ---------------------------------------------------------------------
 
 class GroupeParticipeAEpreuve(models.Model):
-    groupe = models.ForeignKey("intranet.GroupeParticipant", on_delete=models.CASCADE)
+    groupe = models.ForeignKey("participants.GroupeParticipant", on_delete=models.CASCADE)
     epreuve = models.ForeignKey("epreuve.Epreuve", on_delete=models.CASCADE)
 
     class Meta:
@@ -258,7 +258,7 @@ class InscriptionAnnales(models.Model):
     nom_enseignant = models.CharField(max_length=constantes.MAX_TAILLE_NOM, blank=True, default="")
 
     groupes_associes = models.ManyToManyField(
-        "intranet.GroupeParticipant",
+        "participants.GroupeParticipant",
         related_name="inscriptions_annales_associees",
         blank=True,
     )

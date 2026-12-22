@@ -8,12 +8,12 @@ from django.core import mail
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
-from inscription.models import InscripteurExterne, InscriptionExterne, GroupeParticipant
+from inscription.models import InscripteurExterne, InscriptionExterne
 from epreuve.models import Epreuve
 from django.utils import timezone
 from datetime import timedelta
 
-from intranet.models import ParticipantEstDansGroupe
+from participants.models import GroupeParticipant, ParticipantEstDansGroupe
 
 
 class InscriptionViewsTests(TestCase):

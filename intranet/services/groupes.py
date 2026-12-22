@@ -10,7 +10,7 @@ from django.core.mail import EmailMessage
 from django.db import transaction
 
 from inscription.utils import save_users
-from intranet.models import GroupeParticipant
+from participants.models import GroupeParticipant
 from login.utils import genere_participants_uniques
 
 

@@ -26,10 +26,10 @@ def _modele_groupe_participe_a_epreuve() -> Type[models.Model]:
 
 def _modele_participant_est_dans_groupe() -> Type[models.Model]:
     """
-    Récupère dynamiquement le modèle d’appartenance `intranet.ParticipantEstDansGroupe`.
+    Récupère dynamiquement le modèle d’appartenance `participants.ParticipantEstDansGroupe`.
     Évite les imports directs et les dépendances circulaires.
     """
-    return apps.get_model("intranet", "ParticipantEstDansGroupe")
+    return apps.get_model("participants", "ParticipantEstDansGroupe")
 
 
 def _epreuve_ids_pour_groupe(groupe_id: int) -> List[int]:

@@ -1,11 +1,11 @@
 from django.test import TestCase
 from django.contrib.auth.models import User
 from epreuve.models import Epreuve
-from inscription.models import GroupeParticipant, GroupeParticipeAEpreuve
+from inscription.models import GroupeParticipeAEpreuve
 from django.utils.timezone import now
 from datetime import timedelta
 
-from intranet.models import ParticipantEstDansGroupe
+from participants.models import GroupeParticipant, ParticipantEstDansGroupe
 
 
 class EpreuveInscritsTests(TestCase):

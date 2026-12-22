@@ -11,7 +11,7 @@ from django.utils import timezone
 from datetime import timedelta
 
 from inscription.models import InscriptionExterne, InscripteurExterne
-from intranet.models import GroupeParticipant, ParticipantEstDansGroupe
+from participants.models import GroupeParticipant, ParticipantEstDansGroupe
 from epreuve.models import Epreuve
 
 

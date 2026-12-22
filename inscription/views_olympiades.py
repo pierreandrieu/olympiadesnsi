@@ -37,7 +37,7 @@ from inscription.services.olympiades import (
     generer_csv_epreuve_ecrite_depuis_inscription, lister_comptes_resetables, inscriptions_ouvertes,
 )
 from inscription.utils import generate_unique_token
-from intranet.models import GroupeParticipant
+from participants.models import GroupeParticipant
 from olympiadesnsi import settings
 
 

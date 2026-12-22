@@ -15,7 +15,7 @@ from inscription.models import (
     InscriptionOlympiades,
     InscriptionOlympiadesGroupe, InscriptionAnnales, AnonymatEpreuveEcrite,
 )
-from intranet.models import GroupeParticipant
+from participants.models import GroupeParticipant
 from inscription.utils import save_users
 from olympiadesnsi import settings
 

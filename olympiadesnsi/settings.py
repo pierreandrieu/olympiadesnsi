@@ -106,6 +106,7 @@ INSTALLED_APPS = [
     "login",
     "epreuve.apps.EpreuveConfig",
     "intranet",
+    "participants.apps.ParticipantsConfig",
     "inscription",
     "captcha",
     "django_extensions",

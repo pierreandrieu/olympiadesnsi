@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import Exists, OuterRef
 
-from intranet.models import ParticipantEstDansGroupe
+from participants.models import ParticipantEstDansGroupe
 
 
 PREFIXE_GROUPE = "auto-"
