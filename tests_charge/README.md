@@ -10,6 +10,22 @@ le banc local.
 
 ## Lancer la recette PostgreSQL
 
+### Avec PostgreSQL installé sur le poste
+
+Avec la base locale `olympiades_charge` et le rôle du même nom doté du droit
+`CREATEDB`, ajoutez `OLYMPIADES_TEST_DB_PASSWORD` dans le fichier `.env` local
+avec le mot de passe de ce rôle. Celui-ci doit être distinct du compte habituel
+du projet. Le port utilisé est `5432` par défaut. Si nécessaire, configurez
+`OLYMPIADES_TEST_DB_PORT` dans le même fichier.
+
+```bash
+python manage.py test
+```
+
+Django utilisera son profil de test local pour cette commande.
+
+### Avec PostgreSQL dans Docker
+
 Depuis la racine du projet, avec l’environnement virtuel habituel.
 
 ```bash

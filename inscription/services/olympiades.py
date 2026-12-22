@@ -509,7 +509,7 @@ def ajuster_anonymats_epreuve_ecrite(*, inscription: InscriptionOlympiades, nb_v
         a_desactiver = anonymats_actifs[nb_voulu:]  # comme ils sont triés, on coupe la fin
         ids = [a.id for a in a_desactiver]
         if ids:
-            AnonymatEpreuveEcrite.objects.filter(id__in=ids).update(actif=False)
+            AnonymatEpreuveEcrite.objects.filter(id__in=ids).update(actif=False, participation_pratique=None)
         anonymats_actifs = anonymats_actifs[:nb_voulu]
         return [f"{code_uai}{a.numero:03d}" for a in anonymats_actifs]
 

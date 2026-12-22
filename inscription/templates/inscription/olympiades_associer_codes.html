@@ -1,0 +1,75 @@
+{% extends 'olympiadesnsi/base_extranet.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-4">
+    <a class="btn btn-outline-secondary mb-3" href="{% url 'olympiades_portail' token=token %}">
+        Retour au portail
+    </a>
+    <h1 class="h3">Associer les codes de l’écrit et du pratique</h1>
+    <p class="text-muted">{{ inscription.etablissement.nom }} · {{ inscription.code_uai }}</p>
+
+    {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}"
+             role="status">{{ message }}</div>
+    {% endfor %}
+
+    <p>Glissez les codes entre les équipes et la zone « Codes sans équipe ».
+        Une équipe peut recevoir jusqu’à {{ taille_max_equipe }} codes. Les codes et les équipes peuvent rester sans association.</p>
+    <p class="small text-muted">Cette page enregistre uniquement les codes. Gardez à part la correspondance avec les noms des élèves.</p>
+
+    <noscript><p class="alert alert-warning">Activez JavaScript pour déplacer les codes et enregistrer le tableau.</p></noscript>
+    <form method="post" id="repartition-codes" data-max-equipe="{{ taille_max_equipe }}">
+        {% csrf_token %}
+        <input type="hidden" name="version" value="{{ version }}">
+        <input type="hidden" name="associations" id="associations-codes">
+        <p id="repartition-etat" class="repartition-etat small" role="status"></p>
+
+        <div class="repartition-tableau">
+            <section class="repartition-zone repartition-attente" data-equipe="" aria-labelledby="titre-sans-equipe">
+                <div class="repartition-entete">
+                    <h2 class="h5" id="titre-sans-equipe">Codes sans équipe</h2>
+                    <span class="repartition-compteur" data-compteur>{{ sans_equipe|length }}</span>
+                </div>
+                <div class="repartition-cartes" data-cartes>
+                    {% for carte in sans_equipe %}
+                        {% include 'inscription/_carte_code_ecrit.html' %}
+                    {% endfor %}
+                </div>
+            </section>
+
+            <div class="repartition-equipes">
+                {% for equipe in equipes %}
+                    <section class="repartition-zone" data-equipe="{{ equipe.id }}"
+                             data-identifiant="{{ equipe.participant__username }}"
+                             aria-labelledby="titre-equipe-{{ equipe.id }}">
+                        <div class="repartition-entete">
+                            <h2 class="h5" id="titre-equipe-{{ equipe.id }}">{{ equipe.participant__username }}</h2>
+                            <span class="repartition-compteur" data-compteur>{{ equipe.codes|length }} / {{ taille_max_equipe }}</span>
+                        </div>
+                        <div class="repartition-cartes" data-cartes>
+                            {% for carte in equipe.codes %}
+                                {% include 'inscription/_carte_code_ecrit.html' %}
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% empty %}
+                    <p class="text-muted">Cette inscription ne contient encore aucune équipe pratique.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary mt-3" data-enregistrer disabled>Enregistrer les associations</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block prescripts %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/repartition_codes.css' %}?v={{ STATIC_VERSION }}">
+{% endblock %}
+
+{% block scripts %}
+    {{ block.super }}
+    <script defer src="{% static 'js/repartition_codes.js' %}?v={{ STATIC_VERSION }}"></script>
+{% endblock %}

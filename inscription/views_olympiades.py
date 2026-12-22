@@ -1,19 +1,18 @@
 from __future__ import annotations
 
-import csv
-import io
 import logging
-import zipfile
 from typing import Iterable, List, Optional
 
 from django.contrib import messages
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.core.mail import EmailMessage
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 from django_ratelimit.decorators import ratelimit
 
@@ -32,13 +31,13 @@ from inscription.models import (
     InscriptionOlympiadesGroupe,
     InscriptionAnnales, AnonymatEpreuveEcrite,
 )
-from inscription.services.export import exporter_identifiants_annales
+from inscription.services.associations import enregistrer_associations, preparer_associations
+from inscription.services.export import exporter_identifiants_annales, exporter_identifiants_olympiades
 from inscription.services.olympiades import (
     AnonymatsEpuises,
     CreationComptesImpossible,
     InscriptionDejaExistante,
     creer_inscription_olympiades,
-    generer_csv_epreuve_ecrite_depuis_inscription,
     inscriptions_ouvertes,
     lister_comptes_resetables,
     modifier_inscription_olympiades,
@@ -46,6 +45,7 @@ from inscription.services.olympiades import (
 )
 from inscription.services.portail import preparer_inscriptions_portail
 from inscription.utils import generate_unique_token
+from login.activation import comptes_equipes
 from participants.models import GroupeParticipant
 from olympiadesnsi import settings
 
@@ -141,7 +141,7 @@ def _supprimer_inscription_olympiades_et_dependances(inscription: InscriptionOly
         if not est_utilise_par_une_autre_inscription:
             groupe.delete()
 
-    AnonymatEpreuveEcrite.objects.filter(inscription=inscription, actif=True).update(actif=False)
+    AnonymatEpreuveEcrite.objects.filter(inscription=inscription, actif=True).update(actif=False, participation_pratique=None)
     # 4) Supprimer l'inscription
     inscription.delete()
 
@@ -288,6 +288,7 @@ def olympiades_portail(request: HttpRequest, token: str) -> HttpResponse:
 # Téléchargement ZIP
 # ---------------------------------------------------------------------
 
+@never_cache
 def telecharger_zip_inscription(request: HttpRequest, token: str, inscription_id: int) -> HttpResponse:
     """
     Télécharge un zip contenant :
@@ -319,36 +320,11 @@ def telecharger_zip_inscription(request: HttpRequest, token: str, inscription_id
         email_enseignant=inscription_externe.inscripteur.email,
     )
 
-    buffer: io.BytesIO = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
-        contenu_csv_papier = generer_csv_epreuve_ecrite_depuis_inscription(inscription=inscription)
-        nom_csv_papier = f"{inscription.code_uai}_anonymat_epreuve_ecrite.csv"
-        zf.writestr(nom_csv_papier, contenu_csv_papier)
-
-        # CSV pratique : un fichier par groupe
-        groupes = (
-            inscription.groupes_associes.filter(type_groupe=InscriptionOlympiadesGroupe.TYPE_OLYMPIADES)
-            .select_related("groupe")
-            .order_by("numero")
-        )
-
-        for lien in groupes:
-            contenu = io.StringIO()
-            w = csv.writer(contenu, delimiter=";")
-            w.writerow(["username"])
-            for user in lien.groupe.participants():
-                w.writerow([user.username])
-
-            zf.writestr(
-                f"{inscription.code_uai}_identifiants_pratique_{int(lien.numero):03d}.csv",
-                contenu.getvalue(),
-            )
-
-    buffer.seek(0)
+    archive = exporter_identifiants_olympiades(inscription)
     nom_epreuve_fichier = inscription.epreuve.nom.replace(" ", "")[:20]
     nom_zip: str = f"inscription_{nom_epreuve_fichier}_{inscription.email_enseignant}.zip"
 
-    reponse: HttpResponse = HttpResponse(buffer.getvalue(), content_type="application/zip")
+    reponse = HttpResponse(archive, content_type="application/zip")
     reponse["Content-Disposition"] = f'attachment; filename="{nom_zip}"'
     return reponse
 
@@ -500,6 +476,37 @@ def olympiades_editer_inscription(request: HttpRequest, token: str, inscription_
             "groupes_pratique": InscriptionOlympiadesGroupe.pratiques_avec_effectif().filter(inscription=inscription),
         },
     )
+
+
+@never_cache
+def olympiades_associer_codes(request: HttpRequest, token: str, inscription_id: int) -> HttpResponse:
+    acces = get_object_or_404(
+        InscriptionExterne.objects.select_related("inscripteur"),
+        token=token, token_est_utilise=False,
+    )
+    if not acces.est_valide:
+        return render(request, "inscription/erreur_lien_expire.html")
+
+    inscription = get_object_or_404(
+        InscriptionOlympiades.objects.select_related("etablissement"),
+        pk=inscription_id,
+        epreuve_id=acces.epreuve_id,
+        email_enseignant=acces.inscripteur.email,
+    )
+    if request.method == "POST":
+        try:
+            enregistrer_associations(inscription, request.POST)
+        except InscriptionOlympiades.DoesNotExist as erreur:
+            raise Http404 from erreur
+        except ValidationError as erreur:
+            messages.error(request, erreur.message)
+        else:
+            messages.success(request, "Associations enregistrées.")
+            return redirect("olympiades_associer_codes", token=token, inscription_id=inscription.pk)
+
+    return render(request, "inscription/olympiades_associer_codes.html", {
+        "inscription": inscription, "token": token, **preparer_associations(inscription),
+    })
 
 
 # ---------------------------------------------------------------------
@@ -695,6 +702,7 @@ def annales_inscrire(request: HttpRequest, token: str) -> HttpResponse:
     return redirect("olympiades_portail", token=token)
 
 
+@never_cache
 def annales_telecharger_zip(
         request: HttpRequest,
         token: str,
@@ -777,7 +785,7 @@ def olympiades_reset_mot_de_passe(request: HttpRequest, token: str, user_id: int
     Action POST : réinitialise le mot de passe d'un compte élève autorisé.
 
     Effet :
-        - `set_unusable_password()` ; à la prochaine connexion, `prelogin` bascule vers `set_password`.
+        - Un nouveau code d’activation est disponible dans le ZIP après la réinitialisation.
 
     Sécurité :
         - token valide / non consommé
@@ -799,11 +807,12 @@ def olympiades_reset_mot_de_passe(request: HttpRequest, token: str, user_id: int
         # Garde-fou fort : on ne révèle pas l'existence du user.
         return get_object_or_404(User, id=-1)
 
-    utilisateur: User = get_object_or_404(User, id=user_id)
-    utilisateur.set_unusable_password()
-    utilisateur.save(update_fields=["password"])
+    with transaction.atomic():
+        utilisateur = get_object_or_404(comptes_equipes().select_for_update(of=("self",)), pk=user_id)
+        utilisateur.set_unusable_password()
+        utilisateur.save(update_fields=["password"])
 
-    messages.success(request, f"Mot de passe réinitialisé pour {utilisateur.username}.")
+    messages.success(request, f"Compte {utilisateur.username} réinitialisé. Téléchargez le nouveau code dans le ZIP.")
     return redirect("olympiades_mots_de_passe", token=token)
 
 

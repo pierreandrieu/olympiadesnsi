@@ -1,0 +1,78 @@
+.repartition-tableau {
+    display: grid;
+    grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.repartition-equipes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1rem;
+}
+
+.repartition-zone {
+    padding: .85rem;
+    border: 1px solid #c8d8e9;
+    border-radius: .75rem;
+    background: #f5f9fe;
+}
+
+.repartition-attente {
+    background: #f7f5ef;
+    border-color: #dfd6c3;
+}
+
+.repartition-entete {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem;
+}
+
+.repartition-entete h2 {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.repartition-compteur {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.repartition-cartes {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: .4rem;
+    min-height: 3.2rem;
+    margin: .65rem 0;
+}
+
+.repartition-code {
+    padding: .28rem .55rem;
+    border: 1px solid #6f859d;
+    border-radius: .45rem;
+    background: #fff;
+    color: #23374b;
+    font: 600 .95rem ui-monospace, monospace;
+    cursor: grab;
+}
+
+.repartition-survol {
+    border-color: #1762a9;
+    outline: 2px solid #1762a9;
+    background: #e6f1ff;
+}
+
+.repartition-code:active {
+    cursor: grabbing;
+}
+
+.repartition-etat {
+    min-height: 1.4em;
+}
+
+@media (max-width: 700px) {
+    .repartition-tableau { grid-template-columns: 1fr; }
+}

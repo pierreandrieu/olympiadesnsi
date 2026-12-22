@@ -74,7 +74,7 @@ class PortailEnseignantTests(TestCase):
             )
         cls.inscription_annales.groupes_associes.add(*groupes[2:])
         cls.groupe_pratique, cls.groupe_annales = groupes[0], groupes[2]
-        cls.equipe = User.objects.create_user(username="equipe_1")
+        cls.equipe = User.objects.create_user(username="equipe_1", password=None)
         for groupe in (cls.groupe_pratique, cls.groupe_annales):
             ParticipantEstDansGroupe.objects.create(groupe=groupe, utilisateur=cls.equipe)
 
@@ -112,8 +112,8 @@ class PortailEnseignantTests(TestCase):
         self.assertContains(reponse, "Pratique 1")
         self.assertContains(reponse, "(2 équipes)")
 
-    def test_zip_annales_en_une_requete_et_csv_par_lot(self):
-        with self.assertNumQueries(1):
+    def test_zip_annales_en_deux_requetes_et_csv_par_lot(self):
+        with self.assertNumQueries(2):
             exporter_identifiants_annales(self.inscription_annales)
         url = reverse(
             "annales_telecharger_zip", args=[self.lien.token, self.inscription_annales.pk]
@@ -128,4 +128,7 @@ class PortailEnseignantTests(TestCase):
                 list(csv.reader(StringIO(archive.read(nom).decode()), delimiter=";"))
                 for nom in noms
             ]
-            self.assertEqual(lignes, [[["username"], ["equipe_1"]], [["username"]]])
+            self.assertEqual(lignes[0][0], ["username", "code_activation"])
+        self.assertEqual(lignes[0][1][0], "equipe_1")
+        self.assertRegex(lignes[0][1][1], r"^[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){2}$")
+        self.assertEqual(lignes[1], [["username", "code_activation"]])

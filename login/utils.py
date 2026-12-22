@@ -49,4 +49,4 @@ def genere_participants_uniques(referent: User, nb: int) -> List[str]:
     compteur.nb_participants_associes += nb
     compteur.save()
 
-    return utilisateurs
+    return [identifiant.translate(str.maketrans("01", "XY")) for identifiant in utilisateurs]

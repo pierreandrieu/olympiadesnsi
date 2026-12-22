@@ -9,6 +9,7 @@ from django.db import transaction
 from django.utils.crypto import get_random_string
 
 from epreuve.models import Epreuve
+from login.activation import csv_acces_equipes
 
 from inscription.models import InscriptionExterne, InscripteurExterne
 from participants.models import GroupeParticipant, ParticipantEstDansGroupe
@@ -102,8 +103,8 @@ def save_users(groupe_id: int, usernames: List[str],
 
                 body = (
                     "Bonjour,\n\n"
-                    f"{intro_phrase} Chaque équipe devra choisir un mot de passe lors de sa première connexion.\n\n"
-                    "En cas d’oubli du mot de passe, il est possible depuis la page d’accueil de réinitialiser le mot de passe d'un compte à partir de l'email utilisé pour l'inscription.\n\n"
+                    f"{intro_phrase} Remettez à chaque équipe son code personnel d’activation.\n\n"
+                    "En cas d’oubli du mot de passe, demandez un nouveau code personnel à l’équipe organisatrice.\n\n"
                     "Pour rappel, l’épreuve pratique des Olympiades de NSI se déroule sur trois jours. Chaque enseignant choisit librement "
                     "le créneau qui lui convient pour faire participer ses élèves. Afin d’éviter tout accès anticipé à l’épreuve, "
                     "nous vous demandons de ne transmettre les identifiants aux élèves qu’au moment retenu. "
@@ -124,8 +125,7 @@ def save_users(groupe_id: int, usernames: List[str],
                 # Ajout de la pièce jointe
                 mail.attach(
                     filename=f"identifiants_equipes_{epreuve_nom}_{datetime.now().strftime('%d-%m_%H-%M')}.csv",
-                    content="username\n" +
-                            "\n".join([f"{user}" for user in usernames]),
+                    content=csv_acces_equipes(participants),
                     mimetype='text/csv')
 
                 # Envoi de l'email

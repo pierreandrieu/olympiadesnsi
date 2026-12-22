@@ -30,6 +30,11 @@ urlpatterns = [
         name="olympiades_telecharger_zip",
     ),
 
+    path(
+        "olympiades/<str:token>/inscription/<int:inscription_id>/associations/",
+        views_olympiades.olympiades_associer_codes,
+        name="olympiades_associer_codes",
+    ),
     path("olympiades/<str:token>/nouvelle/", views_olympiades.olympiades_nouvelle_inscription,
          name="olympiades_nouvelle_inscription"),
     path("olympiades/<str:token>/inscription/<int:inscription_id>/", views_olympiades.olympiades_editer_inscription,

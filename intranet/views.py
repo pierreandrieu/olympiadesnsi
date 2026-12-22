@@ -7,13 +7,15 @@ from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import Group
 from django.db import IntegrityError
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from login.activation import csv_acces_equipes
 import olympiadesnsi.constants as constantes
 from epreuve.forms import EpreuveForm
 from epreuve.models import Epreuve
@@ -92,9 +94,6 @@ def creer_groupe(request: HttpRequest) -> HttpResponse:
             messages.error(request, f'Vous avez déjà un groupe nommé {nom_groupe}.')
             return redirect('creer_groupe')
 
-        # Préparation du fichier CSV pour téléchargement
-        lignes_csv = ["Utilisateurs"] + [f"{username}" for username in identifiants]
-        request.session['csv_data'] = "\n".join(lignes_csv)
         request.session['nom_groupe'] = nom_groupe
 
         return redirect('afficher_page_telechargement')
@@ -133,6 +132,7 @@ def supprimer_groupe(request: HttpRequest, groupe_id: int) -> HttpResponse:
 @login_required
 @decorators.administrateur_groupe_required
 @require_http_methods(["POST"])
+@never_cache
 def telecharger_csv(request: HttpRequest) -> HttpResponse:
     groupe_id = request.POST.get('groupe_id')
 
@@ -140,12 +140,12 @@ def telecharger_csv(request: HttpRequest) -> HttpResponse:
         return HttpResponseForbidden("Groupe non spécifié.")
 
     groupe = get_object_or_404(GroupeParticipant.pour_referent(request.user), pk=groupe_id)
-    identifiants = list(groupe.identifiants_participants())
-    if not identifiants:
+    equipes = list(groupe.participants())
+    if not equipes:
         return redirect('espace_organisateur')
 
     nom_fichier = f'participants_{groupe.nom}.csv'
-    contenu = services_groupes.csv_identifiants(identifiants, "Username")
+    contenu = csv_acces_equipes(equipes, entete="Username")
     response = HttpResponse(contenu, content_type='text/csv')
     response['Content-Disposition'] = f'attachment; filename="{nom_fichier}"'
     return response
@@ -359,6 +359,7 @@ def change_password_organisateur(request):
 
 @login_required
 @decorators.administrateur_groupe_required
+@require_http_methods(["POST"])
 def envoyer_email_participants(request: HttpRequest, groupe_id: int) -> HttpResponse:
     groupe: GroupeParticipant = getattr(request, 'groupe', None)
     email_contact = envoyer_identifiants(groupe)
@@ -367,21 +368,6 @@ def envoyer_email_participants(request: HttpRequest, groupe_id: int) -> HttpResp
     else:
         messages.error(request, "Aucun email de contact trouvé pour ce groupe.")
 
-    return redirect('espace_organisateur')
-
-
-@login_required
-@decorators.organisateur_required
-@decorators.resolve_hashid_param("user_id")
-def reset_password(request, user_id):
-    try:
-        user = User.objects.get(id=user_id)
-        user.is_active = False
-        user.set_unusable_password()  # Rend le mot de passe actuel inutilisable
-        user.save()
-        messages.success(request, 'Le compte utilisateur est prêt pour une réinitialisation de mot de passe.')
-    except User.DoesNotExist:
-        messages.error(request, 'Utilisateur non trouvé.')
     return redirect('espace_organisateur')
 
 

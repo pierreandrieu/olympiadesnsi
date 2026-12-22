@@ -30,8 +30,10 @@
                             <td>
                                 <div class="d-flex flex-wrap gap-2">
                                     {% if groupe.email_contact %}
-                                        <a class="btn btn-sm btn-outline-primary"
-                                           href="{% url 'envoyer_email_participants' groupe.pk %}">Envoyer les identifiants</a>
+                                        <form method="post" action="{% url 'envoyer_email_participants' groupe.pk %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Envoyer les identifiants</button>
+                                        </form>
                                     {% else %}
                                         <form method="post" action="{% url 'telecharger_csv' %}">
                                             {% csrf_token %}

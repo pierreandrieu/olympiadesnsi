@@ -33,8 +33,6 @@ urlpatterns = [
     path('organisateur/telechargement/csv/', views.telecharger_csv, name='telecharger_csv'),
     path('organisateur/telechargement/', views.afficher_page_telechargement, name='afficher_page_telechargement'),
 
-    # Utilisateurs
-    path('organisateur/<str:user_id>/reset-password/', views.reset_password, name='reset_password'),
     path(
         "epreuve/olympiades/export-inscriptions.csv",
         views.exporter_inscriptions_olympiades_csv,

@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core.mail import EmailMessage
 
 from participants.models import GroupeParticipant
-from participants.services.groupes import csv_identifiants
+from login.activation import csv_acces_equipes
 
 
 def envoyer_identifiants(groupe: GroupeParticipant) -> str | None:
@@ -18,6 +18,7 @@ def envoyer_identifiants(groupe: GroupeParticipant) -> str | None:
         body=(
             "Bonjour,\n\n"
             f"Veuillez trouver en pièce jointe la liste des comptes associés à l’épreuve « {nom_epreuve} ».\n\n"
+            "Remettez à chaque équipe son code personnel d’activation s’il est renseigné.\n\n"
             "Bien cordialement,\n"
             "L'équipe des Olympiades de NSI"
         ),
@@ -26,7 +27,7 @@ def envoyer_identifiants(groupe: GroupeParticipant) -> str | None:
     )
     courriel.attach(
         "liste_participants.csv",
-        csv_identifiants(groupe.identifiants_participants(), "username"),
+        csv_acces_equipes(groupe.participants()),
         "text/csv",
     )
     courriel.send()

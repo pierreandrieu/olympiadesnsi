@@ -7,11 +7,16 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.models import User
 from django.contrib.auth.views import PasswordResetConfirmView
+from django.db import transaction
 from django.http import HttpRequest, HttpResponse
+from django import forms
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django_ratelimit.decorators import ratelimit
 
+from .activation import code_activation_est_valide, comptes_equipes
 from .forms import LoginForm, PreLoginForm
 
 
@@ -122,12 +127,8 @@ def prelogin(request: HttpRequest) -> HttpResponse:
     """
     Étape 1 de connexion "élève" :
     - l'élève saisit seulement son username ;
-    - si le compte n'a pas de mot de passe utilisable (ou est inactif), on l'envoie vers `set_password` ;
-    - sinon, on redirige vers la page de login classique en pré-remplissant le username.
-
-    Important :
-        - On utilise `has_usable_password()` (Django standard).
-        - Le reset côté prof mettra `set_unusable_password()`, ce qui déclenche ce flux.
+    Le code personnel remis par l’enseignant permet de choisir le premier mot de passe.
+    Un compte déjà activé rejoint le formulaire de connexion.
 
     Returns:
         HttpResponse: Formulaire (GET/POST invalide) ou redirection.
@@ -143,8 +144,8 @@ def prelogin(request: HttpRequest) -> HttpResponse:
             form.add_error(None, "Aucun utilisateur trouvé avec ce nom d’utilisateur.")
             return render(request, "login/prelogin.html", {"form": form})
 
-        if (not utilisateur.is_active) or (not utilisateur.has_usable_password()):
-            return redirect("set_password", username=username)
+        if utilisateur.is_active and not utilisateur.has_usable_password() and comptes_equipes().filter(pk=utilisateur.pk).exists():
+            return redirect("set_password", username=utilisateur.username)
 
         request.session["prelogin_username"] = username
         return redirect("login_participant")
@@ -156,6 +157,24 @@ def prelogin(request: HttpRequest) -> HttpResponse:
 # Choix initial (ou forcé) du mot de passe
 # ---------------------------------------------------------------------
 
+class FormulaireActivationEquipe(SetPasswordForm):
+    code_activation = forms.CharField(
+        label="Code d’activation",
+        max_length=32,
+        widget=forms.PasswordInput(attrs={"autocomplete": "one-time-code", "autocapitalize": "characters"}),
+        help_text="Utilisez le code remis par votre enseignant. Les tirets et espaces sont facultatifs.",
+    )
+    field_order = ["code_activation", "new_password1", "new_password2"]
+
+    def clean_code_activation(self):
+        code = self.cleaned_data["code_activation"]
+        if not code_activation_est_valide(self.user, code):
+            raise forms.ValidationError("Code d’activation invalide.")
+        return code
+
+
+@never_cache
+@sensitive_post_parameters("code_activation", "new_password1", "new_password2")
 @ratelimit(key="ip", rate="8/s", method="POST", block=True)
 @ratelimit(key="ip", rate="120/m", method="POST", block=True)
 @ratelimit(key="ip", rate="5000/h", method="POST", block=True)
@@ -163,43 +182,24 @@ def prelogin(request: HttpRequest) -> HttpResponse:
 @ratelimit(key="ip", rate="200/m", method="GET", block=True)
 @ratelimit(key="ip", rate="5000/h", method="GET", block=True)
 def set_password(request: HttpRequest, username: str) -> HttpResponse:
-    """
-    Permet à un utilisateur de définir son mot de passe.
-
-    Usage :
-        - première connexion (compte sans mot de passe utilisable)
-        - après reset par un enseignant (compte basculé en "unusable password")
-
-    Comportement :
-        - en succès : enregistre le mot de passe, active le compte si besoin,
-          puis redirige vers le login participant en pré-remplissant le username.
-
-    Args:
-        request: Requête HTTP.
-        username: Username du compte.
-
-    Returns:
-        HttpResponse: Page HTML ou redirection après succès.
-    """
-    utilisateur: User = get_object_or_404(User, username=username)
-
+    comptes = comptes_equipes().filter(username=username)
     if request.method == "POST":
-        form: SetPasswordForm = SetPasswordForm(user=utilisateur, data=request.POST)
-        if form.is_valid():
-            form.save()
-
-            if not utilisateur.is_active:
-                utilisateur.is_active = True
-                utilisateur.save(update_fields=["is_active"])
-
-            messages.success(
-                request,
-                "Votre mot de passe a été défini avec succès. Vous pouvez maintenant vous connecter.",
-            )
-            request.session["prelogin_username"] = utilisateur.username
-            return redirect(reverse("login_participant"))
+        with transaction.atomic():
+            utilisateur = get_object_or_404(comptes.select_for_update(of=("self",)))
+            if utilisateur.has_usable_password():
+                return redirect("login_participant")
+            form = FormulaireActivationEquipe(user=utilisateur, data=request.POST)
+            if form.is_valid():
+                form.save()
+                # Le changement de ce mot de passe invalide le code.
+                login(request, utilisateur, backend="django.contrib.auth.backends.ModelBackend")
+                messages.success(request, "Votre mot de passe a été défini.")
+                return redirect("espace_participant")
     else:
-        form = SetPasswordForm(user=utilisateur)
+        utilisateur = get_object_or_404(comptes)
+        if utilisateur.has_usable_password():
+            return redirect("login_participant")
+        form = FormulaireActivationEquipe(user=utilisateur)
 
     return render(request, "login/set_password.html", {"form": form, "username": username})
 

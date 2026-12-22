@@ -2,14 +2,20 @@
 
 import csv
 from io import BytesIO, StringIO
-from itertools import groupby
-from operator import itemgetter
+from django.db.models import Prefetch
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from django.contrib.auth.models import User
 
 from epreuve.models import Epreuve
-from inscription.models import InscriptionAnnales, InscriptionOlympiades
+from inscription.models import (
+    InscriptionAnnales,
+    InscriptionOlympiades,
+    InscriptionOlympiadesGroupe,
+)
+from inscription.services.olympiades import generer_csv_epreuve_ecrite_depuis_inscription
+from login.activation import csv_acces_equipes
+from participants.models import ParticipantEstDansGroupe
 
 
 def exporter_inscriptions(epreuve_id: int, organisateur: User) -> str | None:
@@ -37,20 +43,49 @@ def exporter_inscriptions(epreuve_id: int, organisateur: User) -> str | None:
 
 def exporter_identifiants_annales(inscription: InscriptionAnnales) -> BytesIO:
     """Produit un CSV par groupe, y compris si le groupe est vide."""
-    lignes = inscription.groupes_associes.order_by("pk", "membres__pk").values_list(
-        "pk",
-        "membres__utilisateur__username",
+    groupes = inscription.groupes_associes.order_by("pk").prefetch_related(
+        Prefetch(
+            "membres",
+            queryset=ParticipantEstDansGroupe.objects.select_related("utilisateur").order_by("pk"),
+        )
     )
     tampon_zip = BytesIO()
     with ZipFile(tampon_zip, "w", ZIP_DEFLATED) as archive:
-        for index, (_, membres) in enumerate(groupby(lignes, key=itemgetter(0)), start=1):
-            tampon_csv = StringIO()
-            redacteur = csv.writer(tampon_csv, delimiter=";")
-            redacteur.writerow(["username"])
-            redacteur.writerows((username,) for _, username in membres if username is not None)
+        for index, groupe in enumerate(groupes, start=1):
             archive.writestr(
                 f"annales_{inscription.epreuve_id}_groupe_{index:03d}.csv",
-                tampon_csv.getvalue(),
+                csv_acces_equipes((membre.utilisateur for membre in groupe.membres.all())),
+            )
+    tampon_zip.seek(0)
+    return tampon_zip
+
+
+def exporter_identifiants_olympiades(inscription: InscriptionOlympiades) -> BytesIO:
+    groupes = (
+        inscription.groupes_associes.filter(
+            type_groupe=InscriptionOlympiadesGroupe.TYPE_OLYMPIADES,
+        )
+        .select_related("groupe")
+        .prefetch_related(
+            Prefetch(
+                "groupe__membres",
+                queryset=ParticipantEstDansGroupe.objects.select_related("utilisateur").order_by(
+                    "pk"
+                ),
+            )
+        )
+        .order_by("numero")
+    )
+    tampon_zip = BytesIO()
+    with ZipFile(tampon_zip, "w", ZIP_DEFLATED) as archive:
+        archive.writestr(
+            f"{inscription.code_uai}_anonymat_epreuve_ecrite.csv",
+            generer_csv_epreuve_ecrite_depuis_inscription(inscription=inscription),
+        )
+        for lien in groupes:
+            archive.writestr(
+                f"{inscription.code_uai}_identifiants_pratique_{lien.numero:03d}.csv",
+                csv_acces_equipes((membre.utilisateur for membre in lien.groupe.membres.all())),
             )
     tampon_zip.seek(0)
     return tampon_zip

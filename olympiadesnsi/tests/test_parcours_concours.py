@@ -149,40 +149,22 @@ class ParcoursConcoursTests(TestCase):
             papier = archive.read("0911577V_anonymat_epreuve_ecrite.csv").decode()
             equipes = archive.read("0911577V_identifiants_pratique_001.csv").decode()
         self.assertEqual(papier.splitlines(), ["identifiant_ecrit", "0911577V001", "0911577V002"])
-        entete, *identifiants = equipes.splitlines()
-        self.assertEqual(entete, "username")
-        self.assertEqual(len(set(identifiants)), 2)
+        lignes = list(csv.DictReader(StringIO(equipes), delimiter=";"))
+        identifiants = {ligne["username"]: ligne["code_activation"] for ligne in lignes}
+        self.assertEqual(len(identifiants), 2)
         return identifiants
 
-    def connecter_equipe(self, identifiant):
+    def connecter_equipe(self, identifiant, code):
         client = Client(enforce_csrf_checks=True)
-        choix = reverse("set_password", args=[identifiant])
+        activation = reverse("set_password", args=[identifiant])
         self.assertRedirection(
             self.poster_formulaire(
                 client,
-                reverse("prelogin"),
-                {"username": identifiant},
-            ),
-            choix,
-        )
-        self.assertRedirection(
-            self.poster_formulaire(
-                client,
-                choix,
+                activation,
                 {
+                    "code_activation": code,
                     "new_password1": self.mot_de_passe,
                     "new_password2": self.mot_de_passe,
-                },
-            ),
-            reverse("login_participant"),
-        )
-        self.assertRedirection(
-            self.poster_formulaire(
-                client,
-                reverse("login_participant"),
-                {
-                    "username": identifiant,
-                    "password": self.mot_de_passe,
                 },
             ),
             reverse("espace_participant"),
@@ -203,8 +185,9 @@ class ParcoursConcoursTests(TestCase):
         )
 
     def test_edition_miniature_de_l_inscription_a_la_correction(self):
-        premiere, deuxieme = self.inscrire_et_recuperer_identifiants()
-        equipes = [self.connecter_equipe(identifiant) for identifiant in (premiere, deuxieme)]
+        liens = self.inscrire_et_recuperer_identifiants()
+        premiere, deuxieme = liens
+        equipes = [self.connecter_equipe(identifiant, code) for identifiant, code in liens.items()]
         url_ouverture = reverse("afficher_epreuve", args=[self.epreuve.hashid])
         for equipe in equipes:
             reponse = equipe.get(url_ouverture)
@@ -293,8 +276,9 @@ class ParcoursConcoursTests(TestCase):
         self.assertEqual(reponse.status_code, 200)
         with ZipFile(BytesIO(reponse.content)) as archive:
             (fichier,) = archive.namelist()
-            entete, *identifiants = archive.read(fichier).decode().splitlines()
-        self.assertEqual(entete, "username")
+            lignes = list(csv.DictReader(StringIO(archive.read(fichier).decode()), delimiter=";"))
+        identifiants = [ligne["username"] for ligne in lignes]
+        self.assertTrue(all(ligne["code_activation"] for ligne in lignes))
         self.assertEqual(len(set(identifiants)), 2)
         self.assertCountEqual(
             UserEpreuve.objects.filter(epreuve=ancien_sujet).values_list(
@@ -302,3 +286,45 @@ class ParcoursConcoursTests(TestCase):
             ),
             identifiants,
         )
+
+    def test_le_professeur_recupere_un_nouveau_code_apres_reinitialisation(self):
+        liens = self.inscrire_et_recuperer_identifiants()
+        identifiant, ancien_code = next(iter(liens.items()))
+        self.connecter_equipe(identifiant, ancien_code)
+
+        (inscription_externe,) = InscriptionExterne.objects.filter(epreuve=self.epreuve)
+        compte = User.objects.get(username=identifiant)
+        reset = reverse(
+            "olympiades_reset_mot_de_passe", args=[inscription_externe.token, compte.pk]
+        )
+        mots_de_passe = reverse("olympiades_mots_de_passe", args=[inscription_externe.token])
+        self.assertEqual(self.enseignant.get(mots_de_passe).status_code, 200)
+        reponse = self.enseignant.post(
+            reset, {"csrfmiddlewaretoken": self.enseignant.cookies["csrftoken"].value}
+        )
+        self.assertRedirection(reponse, mots_de_passe)
+
+        inscription = InscriptionOlympiades.objects.get()
+        export = reverse(
+            "olympiades_telecharger_zip", args=[inscription_externe.token, inscription.pk]
+        )
+        reponse = self.enseignant.get(export)
+        with ZipFile(BytesIO(reponse.content)) as archive:
+            equipes = archive.read("0911577V_identifiants_pratique_001.csv").decode()
+        nouveaux_codes = {
+            ligne["username"]: ligne["code_activation"]
+            for ligne in csv.DictReader(StringIO(equipes), delimiter=";")
+        }
+        self.assertNotEqual(nouveaux_codes[identifiant], ancien_code)
+        url_activation = reverse("set_password", args=[identifiant])
+        reponse = self.poster_formulaire(
+            Client(enforce_csrf_checks=True),
+            url_activation,
+            {
+                "code_activation": ancien_code,
+                "new_password1": self.mot_de_passe,
+                "new_password2": self.mot_de_passe,
+            },
+        )
+        self.assertContains(reponse, "Code d’activation invalide.")
+        self.connecter_equipe(identifiant, nouveaux_codes[identifiant])

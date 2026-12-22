@@ -329,6 +329,14 @@ class AnonymatEpreuveEcrite(models.Model):
         related_name="anonymats_ecrits",
     )
 
+    participation_pratique = models.ForeignKey(
+        "epreuve.UserEpreuve",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="codes_ecrits_associes",
+    )
+
     date_creation = models.DateTimeField(auto_now_add=True)
     date_modification = models.DateTimeField(auto_now=True)
 

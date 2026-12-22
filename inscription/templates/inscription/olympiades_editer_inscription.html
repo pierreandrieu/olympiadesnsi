@@ -72,6 +72,11 @@
             </ul>
         </div>
 
+        <p><a class="btn btn-outline-primary btn-sm"
+              href="{% url 'olympiades_associer_codes' token=token inscription_id=inscription.id %}">
+            Associer les codes écrit et pratique
+        </a></p>
+
         <form method="post">
             {% csrf_token %}
 

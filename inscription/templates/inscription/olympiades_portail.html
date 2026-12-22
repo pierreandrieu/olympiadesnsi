@@ -138,6 +138,10 @@
                                            href="{% url 'olympiades_editer_inscription' token=token inscription_id=ins.id %}">
                                             Éditer
                                         </a>
+                                        <a class="btn btn-outline-primary btn-sm"
+                                           href="{% url 'olympiades_associer_codes' token=token inscription_id=ins.id %}">
+                                            Associer les codes écrit et pratique
+                                        </a>
                                         <a class="btn btn-outline-success btn-sm"
                                            href="{% url 'olympiades_telecharger_zip' token=token inscription_id=ins.id %}">
                                             Télécharger identifiants (zip)
