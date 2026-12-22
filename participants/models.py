@@ -1,7 +1,6 @@
 from django.db import models
 from django.db.models import Count, Exists, OuterRef
 from django.contrib.auth.models import User, Group
-from django.core.cache import cache
 # from inscription.models import InscriptionExterne
 import olympiadesnsi.constants as constantes
 from olympiadesnsi.utils import encode_id
@@ -32,17 +31,7 @@ class GroupeParticipant(models.Model):
         return self.participants().filter(~Exists(autres_appartenances))
 
     def get_nombre_participants(self) -> int:
-        """
-        Renvoie le nombre de participants dans le groupe.
-
-        :return: Le nombre de participants dans le groupe.
-        """
-        cache_key = f'nombre_participants_{self.id}'
-        nombre_participants = cache.get(cache_key)
-        if nombre_participants is None:
-            nombre_participants = self.membres.count()
-            cache.set(cache_key, nombre_participants, timeout=300)  # Cache pour 5 minutes
-        return nombre_participants
+        return self.membres.count()
 
     def participants(self):
         """

@@ -6,13 +6,12 @@ from typing import List, Optional
 
 from django.core.mail import EmailMessage
 from django.db import transaction
-from django.db.models import QuerySet
 from django.utils.crypto import get_random_string
 
 from epreuve.models import Epreuve
 
 from inscription.models import InscriptionExterne, InscripteurExterne
-from participants.models import GroupeParticipant
+from participants.models import GroupeParticipant, ParticipantEstDansGroupe
 from participants.services.groupes import creer_comptes_du_groupe
 from olympiadesnsi import settings
 from olympiadesnsi.constants import TOKEN_LENGTH
@@ -50,20 +49,10 @@ def calculer_nombre_inscrits(epreuve: Epreuve, inscripteur_externe: InscripteurE
         int: Le nombre total d'utilisateurs inscrits dans les groupes correspondants.
     """
 
-    # Récupérer tous les groupes liés à l'épreuve et à l'inscripteur externe spécifique
-    groupes: QuerySet[GroupeParticipant] = GroupeParticipant.objects.filter(
-        inscription_externe__epreuve=epreuve,
-        inscription_externe__inscripteur=inscripteur_externe
-    )
-
-    # Initialiser le compteur du nombre total de participants
-    total_participants: int = 0
-
-    # Pour chaque groupe, ajouter le nombre de ses participants au total
-    for groupe in groupes:
-        total_participants += groupe.get_nombre_participants()
-
-    return total_participants
+    return ParticipantEstDansGroupe.objects.filter(
+        groupe__inscription_externe__epreuve=epreuve,
+        groupe__inscription_externe__inscripteur=inscripteur_externe,
+    ).count()
 
 
 def save_users(groupe_id: int, usernames: List[str],

@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.utils import timezone
 
 import olympiadesnsi.constants as constantes
@@ -207,6 +207,15 @@ class InscriptionOlympiadesGroupe(models.Model):
         indexes = [
             models.Index(fields=["inscription", "type_groupe"]),
         ]
+
+    @classmethod
+    def pratiques_avec_effectif(cls):
+        return (
+            cls.objects.filter(type_groupe=cls.TYPE_OLYMPIADES)
+            .select_related("groupe")
+            .annotate(nombre_equipes=Count("groupe__membres"))
+            .order_by("numero")
+        )
 
     def __str__(self) -> str:
         return f"{self.inscription_id} - {self.type_groupe} - {self.numero}"

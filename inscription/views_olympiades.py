@@ -32,6 +32,7 @@ from inscription.models import (
     InscriptionOlympiadesGroupe,
     InscriptionAnnales, AnonymatEpreuveEcrite,
 )
+from inscription.services.export import exporter_identifiants_annales
 from inscription.services.olympiades import (
     AnonymatsEpuises,
     CreationComptesImpossible,
@@ -43,6 +44,7 @@ from inscription.services.olympiades import (
     modifier_inscription_olympiades,
     preparer_groupe_et_comptes_annales,
 )
+from inscription.services.portail import preparer_inscriptions_portail
 from inscription.utils import generate_unique_token
 from participants.models import GroupeParticipant
 from olympiadesnsi import settings
@@ -253,7 +255,7 @@ def olympiades_portail(request: HttpRequest, token: str) -> HttpResponse:
         HttpResponse: Page HTML du portail.
     """
     inscription_externe: InscriptionExterne = get_object_or_404(
-        InscriptionExterne,
+        InscriptionExterne.objects.select_related("epreuve", "inscripteur"),
         token=token,
         token_est_utilise=False,
     )
@@ -262,52 +264,10 @@ def olympiades_portail(request: HttpRequest, token: str) -> HttpResponse:
         return render(request, "inscription/erreur_lien_expire.html")
 
     date_limite_inscription = getattr(settings, "OLYMPIADES_DATE_LIMITE_INSCRIPTION", None)
-    print(date_limite_inscription)
     epreuve: Epreuve = inscription_externe.epreuve
     email_enseignant: str = inscription_externe.inscripteur.email
 
-    # ------------------------------------------------------------------
-    # Inscriptions olympiades (par établissement)
-    # ------------------------------------------------------------------
-    inscriptions = (
-        InscriptionOlympiades.objects
-        .filter(epreuve=epreuve, email_enseignant=email_enseignant)
-        .select_related("etablissement")
-        .prefetch_related("groupes_associes__groupe")
-        .order_by("etablissement__nom")
-    )
-
-    for inscription in inscriptions:
-        groupes_pratique = [
-            lien
-            for lien in inscription.groupes_associes.all()
-            if lien.type_groupe == InscriptionOlympiadesGroupe.TYPE_OLYMPIADES
-        ]
-        inscription.groupes_pratique = groupes_pratique
-        inscription.nb_equipes_pratique_total = sum(
-            lien.groupe.get_nombre_participants()
-            for lien in groupes_pratique
-        )
-
-    # ------------------------------------------------------------------
-    # Annales (plateforme uniquement, sans papier)
-    # ------------------------------------------------------------------
-    annales: List[Epreuve] = list(epreuve.lister_annales())
-
-    inscriptions_annales = (
-        InscriptionAnnales.objects
-        .filter(epreuve=epreuve, email_enseignant=email_enseignant)  # epreuve = épreuve source du token
-        .select_related("epreuve")
-        .prefetch_related("groupes_associes")
-        .order_by("-date_maj")
-    )
-
-    for inscription_annales in inscriptions_annales:
-        inscription_annales.nb_equipes_total = sum(
-            groupe.get_nombre_participants()
-            for groupe in inscription_annales.groupes_associes.all()
-        )
-        inscription_annales.nb_lots = inscription_annales.groupes_associes.count()
+    inscriptions = preparer_inscriptions_portail(epreuve, email_enseignant)
 
     return render(
         request,
@@ -315,10 +275,9 @@ def olympiades_portail(request: HttpRequest, token: str) -> HttpResponse:
         {
             "epreuve": epreuve,
             "email_enseignant": email_enseignant,
-            "inscriptions": inscriptions,
-            "inscriptions_annales": inscriptions_annales,
+            **inscriptions,
             "token": token,
-            "annales": annales,
+            "annales": epreuve.lister_annales(),
             "inscriptions_ouvertes": ouvert,
             "date_limite_inscription": date_limite_inscription,
         },
@@ -497,12 +456,6 @@ def olympiades_editer_inscription(request: HttpRequest, token: str, inscription_
         email_enseignant=email_enseignant,
     )
 
-    groupes_pratique = (
-        inscription.groupes_associes.filter(type_groupe=InscriptionOlympiadesGroupe.TYPE_OLYMPIADES)
-        .select_related("groupe")
-        .order_by("numero")
-    )
-
     initial: dict[str, int] = {
         "nb_candidats_ecrit": int(inscription.nb_candidats_ecrit),
         "nb_equipes_a_ajouter": 0,
@@ -544,7 +497,7 @@ def olympiades_editer_inscription(request: HttpRequest, token: str, inscription_
             "token": token,
             "inscription": inscription,
             "form": form,
-            "groupes_pratique": groupes_pratique,
+            "groupes_pratique": InscriptionOlympiadesGroupe.pratiques_avec_effectif().filter(inscription=inscription),
         },
     )
 
@@ -656,14 +609,6 @@ def olympiades_supprimer_inscription(request: HttpRequest, token: str, inscripti
         email_enseignant=email_enseignant,
     )
 
-    groupes_pratique = (
-        inscription.groupes_associes
-        .filter(type_groupe=InscriptionOlympiadesGroupe.TYPE_OLYMPIADES)
-        .select_related("groupe")
-        .order_by("numero")
-    )
-    nb_equipes_total: int = sum(lien.groupe.get_nombre_participants() for lien in groupes_pratique)
-
     if request.method == "POST":
         with transaction.atomic():
             _supprimer_inscription_olympiades_et_dependances(inscription)
@@ -671,6 +616,8 @@ def olympiades_supprimer_inscription(request: HttpRequest, token: str, inscripti
         messages.success(request, "L’inscription a été supprimée (groupes et inscriptions associés inclus).")
         return redirect("olympiades_portail", token=token)
 
+    groupes_pratique = list(InscriptionOlympiadesGroupe.pratiques_avec_effectif().filter(inscription=inscription))
+    nb_equipes_total = sum(lien.nombre_equipes for lien in groupes_pratique)
     return render(
         request,
         "inscription/olympiades_supprimer_inscription.html",
@@ -765,7 +712,7 @@ def annales_telecharger_zip(
         - l'inscription annales doit appartenir à l'email du token
     """
     inscription_externe: InscriptionExterne = get_object_or_404(
-        InscriptionExterne,
+        InscriptionExterne.objects.select_related("inscripteur"),
         token=token,
         token_est_utilise=False,
     )
@@ -775,34 +722,16 @@ def annales_telecharger_zip(
     email_enseignant: str = inscription_externe.inscripteur.email
 
     inscription_annales: InscriptionAnnales = get_object_or_404(
-        InscriptionAnnales,
+        InscriptionAnnales.objects.select_related("epreuve"),
         id=inscription_annales_id,
         email_enseignant=email_enseignant,
     )
 
-    groupes: List[GroupeParticipant] = list(
-        inscription_annales.groupes_associes.all().order_by("id")
-    )
-
-    buffer: io.BytesIO = io.BytesIO()
-
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        for index, groupe in enumerate(groupes, start=1):
-            contenu_csv: io.StringIO = io.StringIO()
-            writer = csv.writer(contenu_csv, delimiter=";")
-
-            writer.writerow(["username"])
-            for user in groupe.participants():
-                writer.writerow([user.username])
-
-            nom_fichier: str = f"annales_{inscription_annales.epreuve_id}_groupe_{index:03d}.csv"
-            archive.writestr(nom_fichier, contenu_csv.getvalue())
-
-    buffer.seek(0)
+    archive = exporter_identifiants_annales(inscription_annales)
     nom_epreuve_fichier = inscription_annales.epreuve.nom.replace(" ", "")[:20]
 
     nom_zip: str = f"annales_{nom_epreuve_fichier}_{email_enseignant}.zip"
-    response: HttpResponse = HttpResponse(buffer.getvalue(), content_type="application/zip")
+    response: HttpResponse = HttpResponse(archive, content_type="application/zip")
     response["Content-Disposition"] = f'attachment; filename="{nom_zip}"'
 
     return response

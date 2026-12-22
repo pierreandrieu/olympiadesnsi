@@ -117,16 +117,14 @@
                                             <div class="mt-2">
                                                 <div class="small fw-semibold mb-1">Groupes d'équipes d'épreuve pratique</div>
                                                 <ul class="mb-0 small">
-                                                    {% for lien in ins.groupes_associes.all %}
-                                                        {% if lien.type_groupe == "olympiades" %}
-                                                            <li>
-                                                                Groupe {{ lien.numero|default:"?" }} :
-                                                                {{ lien.groupe.nom }}
-                                                                <span class="text-muted">
-                                  ({{ lien.groupe.get_nombre_participants }} équipe{{ lien.groupe.get_nombre_participants|pluralize }})
-                                </span>
-                                                            </li>
-                                                        {% endif %}
+                                                    {% for lien in ins.groupes_pratique %}
+                                                        <li>
+                                                            Groupe {{ lien.numero|default:"?" }} :
+                                                            {{ lien.groupe.nom }}
+                                                            <span class="text-muted">
+                                                                ({{ lien.nombre_equipes }} équipe{{ lien.nombre_equipes|pluralize }})
+                                                            </span>
+                                                        </li>
                                                     {% empty %}
                                                         <li class="text-muted">Aucun groupe.</li>
                                                     {% endfor %}
@@ -220,7 +218,7 @@
                                             <div class="small text-muted">
                                                 Équipes générées : <strong>{{ insa.nb_equipes_total }}</strong>
                                                 <span class="mx-1">·</span>
-                                                lots : <strong>{{ insa.groupes_associes.count }}</strong>
+                                                lots : <strong>{{ insa.nb_lots }}</strong>
                                             </div>
                                         </div>
 

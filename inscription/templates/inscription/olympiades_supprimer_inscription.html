@@ -54,7 +54,7 @@
                 {% for lien in groupes_pratique %}
                     <li class="small">
                         Groupe {{ lien.numero|default:"?" }} :
-                        {{ lien.groupe.get_nombre_participants }} équipes
+                        {{ lien.nombre_equipes }} équipes
                     </li>
                 {% endfor %}
             </ul>
