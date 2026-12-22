@@ -10,7 +10,6 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, HttpResponseRedirect, HttpRequest, HttpResponse
 from django.utils.text import slugify
 from django.views.decorators.csrf import csrf_protect
-from django.utils import timezone
 from django_ratelimit.decorators import ratelimit
 from django.contrib import messages
 from django.urls import reverse
@@ -18,11 +17,15 @@ from epreuve.models import Epreuve, Exercice, JeuDeTest, MembreComite, UserEpreu
 from epreuve.forms import ExerciceForm, AjoutOrganisateurForm
 from epreuve.services.ouverture import preparer_exercices_participant, temps_restant_a_ouverture
 from epreuve.services.resultats import exporter_rendus, preparer_rendus_participants
-from epreuve.utils import est_valide_reponse_jeu_de_test
+from epreuve.services.soumissions import (
+    LimiteSoumissionsAtteinte,
+    SoumissionHorsDelai,
+    enregistrer_soumission,
+)
 from participants.models import GroupeParticipant
 import olympiadesnsi.decorators as decorators
 import json
-from typing import List, Optional, Dict, Set, Tuple, Any, Union
+from typing import List, Optional, Dict, Set, Tuple, Any
 
 from olympiadesnsi.constants import MAX_CODE_LENGTH, MAX_REPONSE_LENGTH
 from olympiadesnsi.utils import encode_id
@@ -35,101 +38,45 @@ logger = logging.getLogger(__name__)
 @decorators.participant_inscrit_a_epreuve_required
 @ratelimit(key='user', rate='10/m', block=True)
 @ratelimit(key='user', rate='2/s', block=True)
-def soumettre(request: HttpRequest, epreuve_id=None) -> Union[JsonResponse, HttpResponseRedirect, HttpResponse]:
-    """
-    Gère la soumission d'une réponse à un exercice par un participant.
-
-    Cette vue vérifie les conditions de soumission (méthode POST, limites de taux),
-    traite les données soumises, met à jour les enregistrements correspondants,
-    et renvoie une réponse JSON avec le statut de la soumission.
-
-    Args:
-        request (HttpRequest): La requête HTTP contenant les données de soumission.
-        epreuve_id (int): l'id de l'épreuve
-    Returns:
-        JsonResponse: Réponse JSON contenant le statut de la soumission et les données mises à jour.
-        HttpResponseRedirect: Redirection en cas d'erreur ou de fin d'épreuve.
-
-    Raises:
-        json.JSONDecodeError: Si les données POST ne sont pas un JSON valide.
-    """
-    if request.method != 'POST':
-        return JsonResponse({'success': False, 'error': 'Non autorisé'}, status=405)
+def soumettre(request: HttpRequest, epreuve_id: int) -> HttpResponse:
+    if request.method != "POST":
+        return JsonResponse({"success": False, "error": "Non autorisé"}, status=405)
 
     try:
+        donnees = json.loads(request.body)
+        if not isinstance(donnees, dict):
+            raise ValueError
+        exercice_id = donnees.get("exercice_id")
+        if type(exercice_id) not in (int, str):
+            raise ValueError
+        exercice_id = int(exercice_id)
+        code_soumis = donnees.get("code_soumis", "")
+        solution_instance = donnees.get("solution_instance", "")
+        if exercice_id <= 0 or not isinstance(code_soumis, str) or not isinstance(solution_instance, str):
+            raise ValueError
+    except ValueError:
+        return JsonResponse({"success": False, "error": "Données invalides"}, status=400)
 
-        # Extraction et validation des données de la requête
-        data: Dict[str, Any] = json.loads(request.body)
-        exercice_id: int = data.get('exercice_id')
-        code_soumis: str = data.get('code_soumis', "")
-        code_soumis = code_soumis.replace('\u00A0', ' ').replace('\u200B', '').replace('\t', '    ')
+    code_soumis = code_soumis.replace("\u00A0", " ").replace("\u200B", "").replace("\t", "    ")
+    if len(code_soumis) > MAX_CODE_LENGTH or len(solution_instance) > MAX_REPONSE_LENGTH:
+        return render(
+            request, "olympiadesnsi/erreur.html",
+            {"message": "La taille des données envoyées est trop importante."}, status=413,
+        )
 
-        solution_instance: str = data.get('solution_instance', "")
+    epreuve = request.epreuve
+    try:
+        resultat = enregistrer_soumission(epreuve, request.user, exercice_id, code_soumis, solution_instance)
+    except UserExercice.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Exercice introuvable"}, status=404)
+    except SoumissionHorsDelai:
+        return redirect("afficher_epreuve", hash_epreuve_id=epreuve.hashid)
+    except LimiteSoumissionsAtteinte:
+        return JsonResponse(
+            {"success": False, "error": "Nombre maximum de soumissions atteint"}, status=403,
+        )
 
-        if len(code_soumis) > MAX_CODE_LENGTH or len(solution_instance) > MAX_REPONSE_LENGTH:
-            context = {'message': "La taille des données envoyées est trop importante."}
-            return render(request, 'olympiadesnsi/erreur.html', context, status=413)
-        # Récupération de l'exercice
-        try:
-            exercice: Exercice = Exercice.objects.get(id=exercice_id)
-        except Exercice.DoesNotExist:
-            return JsonResponse({'success': False, 'error': 'Exercice introuvable'}, status=404)
-
-        # Récupération de l'épreuve associée
-        epreuve: Epreuve = exercice.epreuve
-
-        # Vérification de l'état de l'épreuve
-        if epreuve.pas_commencee() or epreuve.est_close():
-            return redirect(reverse('afficher_epreuve', kwargs={'hash_epreuve_id': encode_id(epreuve.id)}))
-
-        # Gestion du temps limite de l'épreuve
-        if epreuve.temps_limite:
-            user_epreuve: UserEpreuve = UserEpreuve.objects.get(participant=request.user, epreuve=epreuve)
-            if not user_epreuve.debut_epreuve:
-                user_epreuve.debut_epreuve = timezone.now()
-                user_epreuve.save()
-
-            temps_restant: int = user_epreuve.temps_restant()
-            if temps_restant < 1:
-                return redirect(reverse('afficher_epreuve', kwargs={'hash_epreuve_id': encode_id(epreuve.id)}))
-
-        # Récupération ou création de l'association UserExercice
-        user_exercice: UserExercice = UserExercice.objects.get(participant=request.user, exercice=exercice)
-
-        # Vérification du nombre de soumissions
-        if user_exercice.nb_soumissions >= exercice.nombre_max_soumissions:
-            return JsonResponse({'success': False, 'error': 'Nombre maximum de soumissions atteint'}, status=403)
-
-        # Mise à jour des données de soumission
-        user_exercice.code_participant = code_soumis
-        user_exercice.solution_instance_participant = solution_instance
-        user_exercice.nb_soumissions += 1
-        user_exercice.save()
-
-        # Traitement spécifique pour les exercices sans jeu de test
-        if not exercice.avec_jeu_de_test:
-            return JsonResponse({
-                'success': True,
-                'nb_soumissions_restantes': exercice.nombre_max_soumissions - user_exercice.nb_soumissions,
-                'code_enregistre': user_exercice.code_participant,
-                'reponse_jeu_de_test_enregistree': user_exercice.solution_instance_participant
-            })
-
-        # Vérification de la solution pour les exercices avec jeu de test
-        jeu_de_test: Optional[JeuDeTest] = user_exercice.jeu_de_test
-        reponse_valide: bool = (jeu_de_test is not None and est_valide_reponse_jeu_de_test(solution_instance, jeu_de_test.reponse))
-
-        return JsonResponse({
-            'success': True,
-            'reponse_valide': reponse_valide,
-            'nb_soumissions_restantes': exercice.nombre_max_soumissions - user_exercice.nb_soumissions,
-            'code_enregistre': user_exercice.code_participant,
-            'reponse_jeu_de_test_enregistree': user_exercice.solution_instance_participant,
-            'code_requis': exercice.code_a_soumettre != 'aucun',
-        })
-
-    except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'error': 'Données invalides'}, status=400)
+    return JsonResponse(resultat)
 
 
 @login_required
