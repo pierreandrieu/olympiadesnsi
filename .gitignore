@@ -20,3 +20,5 @@ logs
 *.djcache
 
 maj_comptes_*.txt
+
+dump.txt
