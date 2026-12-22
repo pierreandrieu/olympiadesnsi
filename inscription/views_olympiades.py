@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 import zipfile
 from typing import Iterable, List, Optional
 
@@ -9,7 +10,7 @@ from django.contrib import messages
 from django.contrib.auth.models import User
 from django.core.mail import EmailMessage
 from django.db import IntegrityError, transaction
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -32,13 +33,22 @@ from inscription.models import (
     InscriptionAnnales, AnonymatEpreuveEcrite,
 )
 from inscription.services.olympiades import (
-    inscrire_groupe_olympiades_a_epreuve,
-    preparer_groupe_et_comptes_olympiades, preparer_groupe_et_comptes_annales, ajuster_anonymats_epreuve_ecrite,
-    generer_csv_epreuve_ecrite_depuis_inscription, lister_comptes_resetables, inscriptions_ouvertes,
+    AnonymatsEpuises,
+    CreationComptesImpossible,
+    InscriptionDejaExistante,
+    creer_inscription_olympiades,
+    generer_csv_epreuve_ecrite_depuis_inscription,
+    inscriptions_ouvertes,
+    lister_comptes_resetables,
+    modifier_inscription_olympiades,
+    preparer_groupe_et_comptes_annales,
 )
 from inscription.utils import generate_unique_token
 from participants.models import GroupeParticipant
 from olympiadesnsi import settings
+
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------
@@ -420,76 +430,26 @@ def olympiades_nouvelle_inscription(request: HttpRequest, token: str) -> HttpRes
 
     form: InscriptionOlympiadesForm = InscriptionOlympiadesForm(request.POST or None)
 
-    if request.method != "POST" or not form.is_valid():
-        return render(
-            request,
-            "inscription/olympiades_nouvelle_inscription.html",
-            {"form": form, "epreuve": epreuve, "email_enseignant": email_enseignant, "token": token},
-        )
+    if request.method == "POST" and form.is_valid():
+        try:
+            creer_inscription_olympiades(epreuve=epreuve, email_enseignant=email_enseignant, **form.cleaned_data)
+        except InscriptionDejaExistante:
+            form.add_error("code_uai", "Cet établissement est déjà inscrit pour cette épreuve avec cet email enseignant.")
+            messages.error(request, "Établissement déjà inscrit : vous l’avez déjà enregistré avec cet email enseignant.")
+        except AnonymatsEpuises:
+            form.add_error("nb_candidats_ecrit", "Il ne reste pas assez d’identifiants pour l’épreuve écrite.")
+        except (CreationComptesImpossible, IntegrityError):
+            logger.exception("Impossible de créer l’inscription aux Olympiades.")
+            messages.error(request, "L’inscription n’a pas été enregistrée. Veuillez réessayer.")
+        else:
+            messages.success(request, "Inscription enregistrée.")
+            return redirect("olympiades_portail", token=token)
 
-    code_uai: str = (form.cleaned_data["code_uai"] or "").strip().upper()
-    nom_etablissement: str = (form.cleaned_data.get("nom_etablissement") or "").strip()
-    commune: str = (form.cleaned_data.get("commune") or "").strip()
-    email_etablissement: str = (form.cleaned_data.get("email_etablissement") or "").strip()
-    nom_enseignant: str = (form.cleaned_data.get("nom_enseignant") or "").strip()
-    nb_candidats_ecrit: int = int(form.cleaned_data["nb_candidats_ecrit"])
-    nb_equipes_pratique: int = int(form.cleaned_data["nb_equipes_pratique"])
-
-    etablissement, _ = Etablissement.objects.update_or_create(
-        code_uai=code_uai,
-        defaults={"nom": nom_etablissement, "commune": commune, "email": email_etablissement},
+    return render(
+        request,
+        "inscription/olympiades_nouvelle_inscription.html",
+        {"form": form, "epreuve": epreuve, "email_enseignant": email_enseignant, "token": token},
     )
-
-    deja_inscrit: bool = InscriptionOlympiades.objects.filter(
-        epreuve=epreuve,
-        etablissement=etablissement,
-        email_enseignant=email_enseignant,
-    ).exists()
-
-    if deja_inscrit:
-        form.add_error("code_uai", "Cet établissement est déjà inscrit pour cette épreuve avec cet email enseignant.")
-        messages.error(request, "Établissement déjà inscrit : vous l’avez déjà enregistré avec cet email enseignant.")
-        return render(
-            request,
-            "inscription/olympiades_nouvelle_inscription.html",
-            {"form": form, "epreuve": epreuve, "email_enseignant": email_enseignant, "token": token},
-        )
-
-    try:
-        with transaction.atomic():
-            inscription: InscriptionOlympiades = InscriptionOlympiades.objects.create(
-                epreuve=epreuve,
-                etablissement=etablissement,
-                code_uai=code_uai,
-                email_enseignant=email_enseignant,
-                nom_enseignant=nom_enseignant,
-                nb_candidats_ecrit=nb_candidats_ecrit,
-                nb_equipes_pratique=nb_equipes_pratique,
-            )
-            ajuster_anonymats_epreuve_ecrite(inscription=inscription, nb_voulu=nb_candidats_ecrit)
-    except IntegrityError:
-        form.add_error("code_uai", "Cet établissement est déjà inscrit pour cette épreuve avec cet email enseignant.")
-        messages.error(request, "Établissement déjà inscrit : vous l’avez déjà enregistré avec cet email enseignant.")
-        return render(
-            request,
-            "inscription/olympiades_nouvelle_inscription.html",
-            {"form": form, "epreuve": epreuve, "email_enseignant": email_enseignant, "token": token},
-        )
-
-    if nb_equipes_pratique > 0:
-        referent: User = epreuve.referent
-        groupe_olympiades, _usernames = preparer_groupe_et_comptes_olympiades(
-            epreuve=epreuve,
-            referent=referent,
-            code_uai=code_uai,
-            email_enseignant=email_enseignant,
-            nb_equipes=nb_equipes_pratique,
-            inscription=inscription,
-        )
-        inscrire_groupe_olympiades_a_epreuve(epreuve=epreuve, groupe_olympiades=groupe_olympiades)
-
-    messages.success(request, "Inscription enregistrée.")
-    return redirect("olympiades_portail", token=token)
 
 
 # ---------------------------------------------------------------------
@@ -550,36 +510,30 @@ def olympiades_editer_inscription(request: HttpRequest, token: str, inscription_
     form: EditionInscriptionOlympiadesForm = EditionInscriptionOlympiadesForm(request.POST or None, initial=initial)
 
     if request.method == "POST" and form.is_valid():
-        nb_candidats_ecrit: int = int(form.cleaned_data["nb_candidats_ecrit"])
-        nb_equipes_a_ajouter: int = int(form.cleaned_data["nb_equipes_a_ajouter"])
-
-        with transaction.atomic():
-            inscription.nb_candidats_ecrit = nb_candidats_ecrit
-            inscription.nb_equipes_pratique += nb_equipes_a_ajouter
-            inscription.save(update_fields=["nb_candidats_ecrit", "nb_equipes_pratique", "date_maj"])
-            ajuster_anonymats_epreuve_ecrite(inscription=inscription, nb_voulu=nb_candidats_ecrit)
-            if nb_equipes_a_ajouter > 0:
-                referent: User = epreuve.referent
-                groupe_olympiades, _usernames = preparer_groupe_et_comptes_olympiades(
-                    epreuve=epreuve,
-                    referent=referent,
-                    code_uai=inscription.code_uai,
-                    email_enseignant=inscription.email_enseignant,
-                    nb_equipes=nb_equipes_a_ajouter,
-                    inscription=inscription,
-                )
-                # inscription réelle du groupe à l'épreuve
-                inscrire_groupe_olympiades_a_epreuve(epreuve=epreuve, groupe_olympiades=groupe_olympiades)
-
-        if nb_equipes_a_ajouter > 0:
-            messages.success(
-                request,
-                f"Un ensemble de {nb_equipes_a_ajouter} équipes a été ajouté pour l'épreuve pratique.",
+        nb_equipes_a_ajouter = form.cleaned_data["nb_equipes_a_ajouter"]
+        try:
+            modifier_inscription_olympiades(
+                inscription_id=inscription.pk,
+                nb_candidats_ecrit=form.cleaned_data["nb_candidats_ecrit"],
+                nb_equipes_a_ajouter=nb_equipes_a_ajouter,
             )
+        except InscriptionOlympiades.DoesNotExist as erreur:
+            raise Http404 from erreur
+        except AnonymatsEpuises:
+            form.add_error("nb_candidats_ecrit", "Il ne reste pas assez d’identifiants pour l’épreuve écrite.")
+        except (CreationComptesImpossible, IntegrityError):
+            logger.exception("Impossible de modifier l’inscription aux Olympiades.")
+            messages.error(request, "Les modifications n’ont pas été enregistrées. Veuillez réessayer.")
         else:
-            messages.success(request, "Modifications enregistrées.")
+            if nb_equipes_a_ajouter > 0:
+                messages.success(
+                    request,
+                    f"Un ensemble de {nb_equipes_a_ajouter} équipes a été ajouté pour l'épreuve pratique.",
+                )
+            else:
+                messages.success(request, "Modifications enregistrées.")
 
-        return redirect("olympiades_editer_inscription", token=token, inscription_id=inscription.id)
+            return redirect("olympiades_editer_inscription", token=token, inscription_id=inscription.id)
 
     return render(
         request,

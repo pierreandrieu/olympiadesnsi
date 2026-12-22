@@ -12,12 +12,25 @@ from django.utils import timezone
 
 from epreuve.models import Epreuve
 from inscription.models import (
+    Etablissement,
     InscriptionOlympiades,
     InscriptionOlympiadesGroupe, InscriptionAnnales, AnonymatEpreuveEcrite,
 )
 from participants.models import GroupeParticipant
 from inscription.utils import save_users
 from olympiadesnsi import settings
+
+
+class InscriptionDejaExistante(Exception):
+    """Cet enseignant a déjà inscrit cet établissement pour l'épreuve."""
+
+
+class CreationComptesImpossible(RuntimeError):
+    """Les comptes du groupe pratique n'ont pas pu être créés."""
+
+
+class AnonymatsEpuises(ValueError):
+    """Les identifiants disponibles pour l'écrit sont insuffisants."""
 
 
 def inscriptions_ouvertes() -> bool:
@@ -116,7 +129,7 @@ def preparer_groupe_et_comptes_olympiades(
     # Ici : inscription_externe_id=None, on gère l'inscription à l'épreuve juste après (plus clair)
     res = save_users(groupe_olympiades.id, usernames, inscription_externe_id=None)
     if res.get("status") != "success":
-        raise RuntimeError(res.get("message", "Erreur lors de la création des users"))
+        raise CreationComptesImpossible(res.get("message", "Erreur lors de la création des comptes"))
 
     # Lien InscriptionOlympiades <-> GroupeParticipant
     _rattacher_groupe_a_inscription(
@@ -134,6 +147,81 @@ def inscrire_groupe_olympiades_a_epreuve(*, epreuve: Epreuve, groupe_olympiades:
     Inscrit le groupe à l'épreuve (écrit/pratique selon ta logique métier).
     """
     epreuve.inscrire_groupe(groupe_olympiades)
+
+
+def _ajuster_ecrit_et_ajouter_groupe_pratique(
+        inscription: InscriptionOlympiades, nombre_equipes: int,
+) -> None:
+    ajuster_anonymats_epreuve_ecrite(inscription=inscription, nb_voulu=inscription.nb_candidats_ecrit)
+    if nombre_equipes > 0:
+        epreuve = inscription.epreuve
+        groupe, _ = preparer_groupe_et_comptes_olympiades(
+            epreuve=epreuve,
+            referent=epreuve.referent,
+            code_uai=inscription.code_uai,
+            email_enseignant=inscription.email_enseignant,
+            nb_equipes=nombre_equipes,
+            inscription=inscription,
+        )
+        inscrire_groupe_olympiades_a_epreuve(epreuve=epreuve, groupe_olympiades=groupe)
+
+
+@transaction.atomic
+def creer_inscription_olympiades(
+        *,
+        epreuve: Epreuve,
+        email_enseignant: str,
+        nom_enseignant: str,
+        code_uai: str,
+        nom_etablissement: str,
+        commune: str,
+        email_etablissement: str,
+        nb_candidats_ecrit: int,
+        nb_equipes_pratique: int,
+) -> InscriptionOlympiades:
+    """Enregistre ensemble l'établissement, l'écrit et les équipes pratiques."""
+    coordonnees = {"nom": nom_etablissement, "commune": commune, "email": email_etablissement}
+    etablissement, etablissement_cree = Etablissement.objects.get_or_create(
+        code_uai=code_uai, defaults=coordonnees,
+    )
+    inscription, creee = InscriptionOlympiades.objects.get_or_create(
+        epreuve=epreuve,
+        etablissement=etablissement,
+        email_enseignant=email_enseignant,
+        defaults={
+            "code_uai": code_uai,
+            "nom_enseignant": nom_enseignant,
+            "nb_candidats_ecrit": nb_candidats_ecrit,
+            "nb_equipes_pratique": nb_equipes_pratique,
+        },
+    )
+    if not creee:
+        raise InscriptionDejaExistante
+
+    if not etablissement_cree:
+        etablissement.nom = nom_etablissement
+        etablissement.commune = commune
+        etablissement.email = email_etablissement
+        etablissement.save(update_fields=["nom", "commune", "email", "date_maj"])
+
+    _ajuster_ecrit_et_ajouter_groupe_pratique(inscription, nb_equipes_pratique)
+    return inscription
+
+
+@transaction.atomic
+def modifier_inscription_olympiades(
+        *,
+        inscription_id: int,
+        nb_candidats_ecrit: int,
+        nb_equipes_a_ajouter: int,
+) -> None:
+    """Met à jour l'écrit et ajoute les équipes en repartant du total enregistré."""
+    inscription = InscriptionOlympiades.objects.select_for_update().get(pk=inscription_id)
+    inscription.nb_candidats_ecrit = nb_candidats_ecrit
+    inscription.nb_equipes_pratique += nb_equipes_a_ajouter
+    inscription.save(update_fields=["nb_candidats_ecrit", "nb_equipes_pratique", "date_maj"])
+
+    _ajuster_ecrit_et_ajouter_groupe_pratique(inscription, nb_equipes_a_ajouter)
 
 
 # -------------------------------------------------------------------
@@ -496,7 +584,7 @@ def ajuster_anonymats_epreuve_ecrite(*, inscription: InscriptionOlympiades, nb_v
                 continue
 
     if a_ajouter > 0:
-        raise ValueError(
+        raise AnonymatsEpuises(
             f"Impossible d'allouer {nb_voulu} anonymats pour {code_uai} sur {epreuve.nom} : stock 001..999 épuisé."
         )
 
