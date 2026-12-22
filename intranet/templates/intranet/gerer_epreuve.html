@@ -1,0 +1,109 @@
+{% extends "olympiadesnsi/base_organisateur.html" %}
+
+{% block title %}{{ epreuve.nom }}{% endblock %}
+
+{% block content %}
+<main class="container py-4">
+    <a class="d-inline-block mb-3" href="{% url 'espace_organisateur' %}">Retour à mes épreuves</a>
+    <h1 class="text-break mb-4">{{ epreuve.nom }}</h1>
+
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>
+    {% endfor %}
+
+    {% with hash_epreuve=epreuve.hashid %}
+    {% if section == "suppression" %}
+        <div class="border rounded p-3">
+            <h2 class="h4">Supprimer l’épreuve</h2>
+            <p>Cette action est irréversible. Elle supprime les exercices, les données des candidats pour cette épreuve et les groupes inscrits par des utilisateurs externes.</p>
+            <form method="post" action="{% url 'supprimer_epreuve' hash_epreuve %}">
+                {% csrf_token %}
+                <a class="btn btn-outline-secondary" href="{% url 'espace_organisateur' %}">Annuler</a>
+                <button type="submit" class="btn btn-danger">Confirmer la suppression</button>
+            </form>
+        </div>
+    {% else %}
+        <nav class="nav nav-tabs mb-4" aria-label="Gestion de l’épreuve">
+            <a class="nav-link{% if section == 'exercices' %} active{% endif %}"
+               {% if section == "exercices" %}aria-current="page"{% endif %}
+               href="{% url 'gerer_epreuve' hash_epreuve 'exercices' %}">Exercices</a>
+            <a class="nav-link{% if section == 'groupes' %} active{% endif %}"
+               {% if section == "groupes" %}aria-current="page"{% endif %}
+               href="{% url 'gerer_epreuve' hash_epreuve 'groupes' %}">Groupes inscrits</a>
+            <a class="nav-link{% if section == 'comite' %} active{% endif %}"
+               {% if section == "comite" %}aria-current="page"{% endif %}
+               href="{% url 'gerer_epreuve' hash_epreuve 'comite' %}">Comité</a>
+        </nav>
+
+        {% if section == "exercices" %}
+            <a class="btn btn-primary mb-3" href="{% url 'creer_exercice' hash_epreuve %}">Ajouter un exercice</a>
+            <ul class="list-group">
+                {% for exercice in exercices %}
+                    <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <span class="text-break">{{ exercice.titre }}</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'editer_exercice' hash_epreuve exercice.hashid %}">Modifier</a>
+                            <form method="post" action="{% url 'supprimer_exercice' hash_epreuve exercice.hashid %}"
+                                  onsubmit="return confirm('Supprimer cet exercice ?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                            </form>
+                        </div>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item">Aucun exercice pour cette épreuve.</li>
+                {% endfor %}
+            </ul>
+        {% elif section == "groupes" %}
+            <a class="btn btn-primary mb-3" href="{% url 'inscrire_groupes_epreuve' hash_epreuve %}">Inscrire des groupes</a>
+            <ul class="list-group">
+                {% for groupe in groupes %}
+                    <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <span class="text-break">{{ groupe.nom }}</span>
+                        {% if est_referent %}
+                            <form method="post" action="{% url 'desinscrire_groupe_epreuve' hash_epreuve groupe.hashid %}"
+                                  onsubmit="return confirm('Désinscrire ce groupe de l’épreuve ?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Désinscrire</button>
+                            </form>
+                        {% endif %}
+                    </li>
+                {% empty %}
+                    <li class="list-group-item">Aucun groupe inscrit.</li>
+                {% endfor %}
+            </ul>
+        {% elif section == "comite" %}
+            {% if est_referent %}
+                <form method="post" action="{% url 'ajouter_organisateur' hash_epreuve %}" class="mb-3">
+                    {% csrf_token %}
+                    <label class="form-label" for="username-organisateur">Identifiant de l’organisateur à ajouter</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <input class="form-control w-auto" id="username-organisateur" name="username"
+                               type="text" maxlength="100" required>
+                        <button class="btn btn-primary" type="submit">Ajouter au comité</button>
+                    </div>
+                </form>
+            {% endif %}
+            <ul class="list-group">
+                {% for membre in membres %}
+                    <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <span class="text-break">
+                            {{ membre.username }}{% if membre.pk == epreuve.referent_id %} · Référent{% endif %}
+                        </span>
+                        {% if est_referent and membre.pk != epreuve.referent_id %}
+                            <form method="post" action="{% url 'supprimer_organisateur' hash_epreuve membre.pk %}"
+                                  onsubmit="return confirm('Retirer cet organisateur du comité ?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Retirer du comité</button>
+                            </form>
+                        {% endif %}
+                    </li>
+                {% empty %}
+                    <li class="list-group-item">Aucun membre du comité.</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endif %}
+    {% endwith %}
+</main>
+{% endblock %}

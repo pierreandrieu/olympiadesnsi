@@ -1,17 +1,17 @@
 from datetime import timedelta
-from typing import List, Tuple, cast, Optional
+from typing import List, cast, Optional
 from django.conf import settings as django_settings
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import HttpRequest, HttpResponseForbidden
+from django.http import Http404, HttpRequest, HttpResponseForbidden
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.http import HttpResponse
-from django.db.models import Count, Prefetch, QuerySet
+from django.db.models import Count, QuerySet
 from django.views.decorators.http import require_http_methods
 
 from epreuve.forms import EpreuveForm
@@ -411,58 +411,57 @@ def importer_epreuve_json(request: HttpRequest) -> HttpResponse:
 @login_required
 @decorators.organisateur_required
 def espace_organisateur(request: HttpRequest) -> HttpResponse:
-    """
-    Affiche l'espace de l'organisateur avec la liste des groupes créés par l'utilisateur
-    et les épreuves qu'il organise.
-
-    Args:
-        request (HttpRequest): La requête HTTP.
-
-    Returns:
-        HttpResponse: La réponse HTTP rendue avec le template de l'espace organisateur.
-    """
-    user: User = cast(User, request.user)
-
-    # Récupération des groupes créés par l'utilisateur avec le nombre de membres associés à chaque groupe.
-    groupes_crees: QuerySet[GroupeParticipant] = GroupeParticipant.objects.filter(referent=user) \
-        .annotate(nombre_membres=Count('membres'))
-
-    # Préparation des requêtes pré-fetch pour optimiser les accès aux données des épreuves.
-    exercice_prefetch: Prefetch = Prefetch('exercices', queryset=Exercice.objects.order_by('numero'))
-    epreuves_organisees: QuerySet[Epreuve] = Epreuve.objects.filter(
-        membrecomite__membre=user
-    ).prefetch_related(
-        exercice_prefetch,
-        'groupes_participants',
-        Prefetch('membrecomite_set', queryset=MembreComite.objects.select_related('membre'))
+    """Liste les épreuves dont l'utilisateur est membre du comité."""
+    epreuves = (
+        Epreuve.objects.filter(membrecomite__membre=request.user)
+        .select_related("referent")
+        .only("id", "nom", "referent__username")
+        .order_by("-pk")
     )
-
-    # Compilation des informations à afficher pour chaque épreuve organisée.
-    epreuves_info: List[Tuple[Epreuve, int, list, int, int, int, List[User]]] = []
-    for epreuve in epreuves_organisees:
-        groupes_inscrits = list(epreuve.groupes_participants.all())
-        nombre_exercices: int = epreuve.exercices.count()
-        membres_comite: List[User] = list(User.objects.filter(membrecomite__epreuve=epreuve))
-        nombre_organisateurs: int = len(membres_comite)
-        epreuves_info.append((
-            epreuve,
-            nombre_organisateurs,
-            groupes_inscrits,
-            len(groupes_inscrits),
-            epreuve.compte_participants_inscrits(),
-            nombre_exercices,
-            membres_comite
-        ))
-
-    epreuve_form: EpreuveForm = EpreuveForm()
-
-    return render(request, 'intranet/espace_organisateur.html', {
-        'nom': user.username,
-        'groupes_crees': groupes_crees,
-        'epreuves_info': epreuves_info,
-        'form': epreuve_form,
-        'olympiades_epreuve_id': int(getattr(django_settings, "OLYMPIADES_EPREUVE_ID", 0) or 0),
+    return render(request, "intranet/espace_organisateur.html", {
+        "epreuves": epreuves,
+        "olympiades_epreuve_id": int(getattr(django_settings, "OLYMPIADES_EPREUVE_ID", 0) or 0),
     })
+
+
+@login_required
+@decorators.organisateur_required
+def groupes_organisateur(request: HttpRequest) -> HttpResponse:
+    """Affiche les groupes gérés par l'organisateur."""
+    groupes = (
+        GroupeParticipant.objects.filter(referent=request.user)
+        .select_related("inscription_externe__inscripteur")
+        .annotate(nombre_membres=Count("membres"))
+        .order_by("nom", "pk")
+    )
+    return render(request, "intranet/groupes_organisateur.html", {"groupes": groupes})
+
+
+@login_required
+@decorators.organisateur_required
+@decorators.membre_comite_required
+def gerer_epreuve(request: HttpRequest, epreuve_id: int, section: str) -> HttpResponse:
+    """Charge uniquement les données de la section de gestion demandée."""
+    epreuve = request.epreuve
+    est_referent = request.user.pk == epreuve.referent_id
+    contexte = {
+        "epreuve": epreuve,
+        "est_referent": est_referent,
+        "section": section,
+    }
+
+    if section == "exercices":
+        contexte["exercices"] = epreuve.exercices.only("id", "titre", "numero").order_by("numero", "pk")
+    elif section == "groupes":
+        contexte["groupes"] = epreuve.groupes_participants.only("id", "nom").order_by("nom", "pk")
+    elif section == "comite":
+        contexte["membres"] = epreuve.comite.only("id", "username").order_by("username", "pk")
+    elif section != "suppression":
+        raise Http404("Section de gestion introuvable.")
+    elif not est_referent:
+        return HttpResponseForbidden("La suppression est réservée au référent de l’épreuve.")
+
+    return render(request, "intranet/gerer_epreuve.html", contexte)
 
 
 @login_required

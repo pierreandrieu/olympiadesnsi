@@ -5,6 +5,12 @@ urlpatterns = [
     # Espaces
     path('participant/espace/', views.espace_participant, name='espace_participant'),
     path('organisateur/espace/', views.espace_organisateur, name='espace_organisateur'),
+    path('organisateur/groupes/', views.groupes_organisateur, name='groupes_organisateur'),
+    path(
+        'organisateur/epreuve/<str:hash_epreuve_id>/gerer/<str:section>/',
+        views.gerer_epreuve,
+        name='gerer_epreuve',
+    ),
 
     # Comptes
     path('participant/compte/', views.gestion_compte_participant, name='gestion_compte_participant'),

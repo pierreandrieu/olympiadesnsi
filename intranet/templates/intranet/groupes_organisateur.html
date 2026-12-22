@@ -1,0 +1,62 @@
+{% extends "olympiadesnsi/base_organisateur.html" %}
+{% load static %}
+
+{% block title %}Mes groupes{% endblock %}
+
+{% block content %}
+<main class="container py-4">
+    <a class="d-inline-block mb-3" href="{% url 'espace_organisateur' %}">Retour à mes épreuves</a>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <h1 class="mb-0">Mes groupes</h1>
+        <a class="btn btn-primary" href="{% url 'creer_groupe' %}">Créer un groupe</a>
+    </div>
+
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>
+    {% endfor %}
+
+    {% if groupes %}
+        <div class="table-responsive">
+            <table class="table align-middle" id="tableGroupes">
+                <thead>
+                    <tr><th>Groupe</th><th>Membres</th><th>Statut</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for groupe in groupes %}
+                        <tr>
+                            <td class="text-break">{{ groupe.nom }}</td>
+                            <td>{{ groupe.nombre_membres }}</td>
+                            <td>{{ groupe.get_statut_display }}</td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% if groupe.email_contact %}
+                                        <a class="btn btn-sm btn-outline-primary"
+                                           href="{% url 'envoyer_email_participants' groupe.pk %}">Envoyer les identifiants</a>
+                                    {% else %}
+                                        <form method="post" action="{% url 'telecharger_csv' %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="groupe_id" value="{{ groupe.pk }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Télécharger le CSV</button>
+                                        </form>
+                                    {% endif %}
+                                    <form method="post" action="{% url 'supprimer_groupe' groupe.pk %}"
+                                          onsubmit="return confirm('Supprimer le groupe et les comptes de ses membres qui n’appartiennent à aucun autre groupe ?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>Aucun groupe à gérer.</p>
+    {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'js/espace_orga.js' %}?v={{ STATIC_VERSION }}"></script>
+{% endblock %}

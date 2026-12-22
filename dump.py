@@ -48,7 +48,7 @@ def main():
         for nom in sorted(noms_fichiers):
             fichier = Path(racine) / nom
             extension = fichier.suffix.lower()
-            if extension not in extensions or fichier.is_symlink() or not fichier.is_file():
+            if extension not in extensions or fichier.is_symlink() or not fichier.is_file() or nom.lower().endswith(".min.js"):
                 continue
 
             try:
