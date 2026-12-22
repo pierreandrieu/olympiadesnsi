@@ -4,8 +4,6 @@ from datetime import datetime
 from io import StringIO
 from typing import List, Optional
 
-from django.contrib.auth.hashers import make_password
-from django.contrib.auth.models import User, Group
 from django.core.mail import EmailMessage
 from django.db import transaction
 from django.db.models import QuerySet
@@ -15,7 +13,7 @@ from epreuve.models import Epreuve
 
 from inscription.models import InscriptionExterne, InscripteurExterne
 from participants.models import GroupeParticipant
-from participants.models import ParticipantEstDansGroupe
+from participants.services.groupes import creer_comptes_du_groupe
 from olympiadesnsi import settings
 from olympiadesnsi.constants import TOKEN_LENGTH
 
@@ -95,33 +93,7 @@ def save_users(groupe_id: int, usernames: List[str],
 
             groupe.save()
 
-            # Création des objets User sans les sauvegarder immédiatement dans la base de données
-
-            users: List[User] = [
-                User(
-                    username=username,
-                    password=make_password(None),
-                    is_active=True,
-                )
-                for username in usernames
-            ]
-            # Enregistrement en masse des objets User créés
-            User.objects.bulk_create(users)
-
-            # Mise à jour des instances User avec leurs ID après la création
-            users: QuerySet[User] = User.objects.filter(username__in=[user.username for user in users])
-
-            # Association des utilisateurs au groupe "Participant" standard
-            groupe_participant: Group = Group.objects.get(name="Participant")
-            UserGroupRelations = User.groups.through
-            user_group_relations = [UserGroupRelations(user_id=user.id, group_id=groupe_participant.id) for user in
-                                    users]
-            UserGroupRelations.objects.bulk_create(user_group_relations)
-
-            # Association des utilisateurs au groupe de participants personnalisé
-            membres: List[ParticipantEstDansGroupe] = [ParticipantEstDansGroupe(utilisateur=user, groupe=groupe)
-                                                       for user in users]
-            ParticipantEstDansGroupe.objects.bulk_create(membres)
+            participants = creer_comptes_du_groupe(groupe, usernames)
 
             email: Optional[str] = None
             epreuve_nom: Optional[str] = None
@@ -129,7 +101,7 @@ def save_users(groupe_id: int, usernames: List[str],
             if inscription_externe_id:
                 inscription_externe: InscriptionExterne = InscriptionExterne.objects.get(id=inscription_externe_id)
                 # Logique pour inscrire le groupe à l'épreuve et aux exercices associés
-                inscription_externe.epreuve.inscrire_participants(users)
+                inscription_externe.epreuve.inscrire_participants(participants)
                 email = inscription_externe.inscripteur.email
                 epreuve_nom = inscription_externe.epreuve.nom
                 nb_equipes = len(usernames)

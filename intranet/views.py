@@ -1,4 +1,5 @@
 import json
+import logging
 from typing import Optional
 
 from django.conf import settings
@@ -6,7 +7,8 @@ from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
+from django.db import IntegrityError
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -15,17 +17,25 @@ from django.views.decorators.http import require_http_methods
 import olympiadesnsi.constants as constantes
 from epreuve.forms import EpreuveForm
 from epreuve.models import Epreuve
+from epreuve.services.edition import enregistrer_formulaire_epreuve
+from epreuve.services.importation import importer_epreuve
+from inscription.services.courriels import envoyer_identifiants
+from inscription.services.export import exporter_inscriptions
 from participants.models import GroupeParticipant
 from olympiadesnsi import decorators
 
-from .services import epreuves as services_epreuves
-from .services import groupes as services_groupes
+from participants.services import groupes as services_groupes
+
+from .services.epreuves import classer_epreuves_participant
+
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
 @decorators.participant_required
 def espace_participant(request: HttpRequest) -> HttpResponse:
-    contexte = services_epreuves.classer_epreuves_participant(request.user)
+    contexte = classer_epreuves_participant(request.user)
     return render(request, "intranet/espace_participant.html", contexte)
 
 
@@ -72,7 +82,12 @@ def creer_groupe(request: HttpRequest) -> HttpResponse:
                                     f'{constantes.MAX_USERS_PAR_GROUPE}.')
             return redirect('creer_groupe')
 
-        identifiants = services_groupes.creer_groupe(request.user, nom_groupe, nombre_utilisateurs)
+        try:
+            identifiants = services_groupes.creer_groupe(request.user, nom_groupe, nombre_utilisateurs)
+        except (IntegrityError, Group.DoesNotExist):
+            logger.exception("Impossible de créer les comptes du nouveau groupe.")
+            messages.error(request, "La création du groupe a échoué. Les comptes n’ont pas été créés.")
+            return redirect('creer_groupe')
         if identifiants is None:
             messages.error(request, f'Vous avez déjà un groupe nommé {nom_groupe}.')
             return redirect('creer_groupe')
@@ -214,7 +229,7 @@ def _creer_ou_editer_epreuve(
         form: EpreuveForm = EpreuveForm(request.POST, instance=epreuve)
 
         if form.is_valid():
-            epreuve = services_epreuves.enregistrer_formulaire_epreuve(
+            epreuve = enregistrer_formulaire_epreuve(
                 form, request.user, nouvelle, request.POST.getlist("exercice_order")
             )
 
@@ -259,7 +274,7 @@ def importer_epreuve_json(request: HttpRequest) -> HttpResponse:
             messages.error(request, "Le fichier n’est pas un JSON valide.")
             return redirect('importer_epreuve_json')
 
-        nouvelle_epreuve = services_epreuves.importer_epreuve(request.user, donnees)
+        nouvelle_epreuve = importer_epreuve(request.user, donnees)
         messages.success(request, f"L’épreuve « {nouvelle_epreuve.nom} » a été importée avec succès.")
         return redirect('espace_organisateur')
 
@@ -346,7 +361,7 @@ def change_password_organisateur(request):
 @decorators.administrateur_groupe_required
 def envoyer_email_participants(request: HttpRequest, groupe_id: int) -> HttpResponse:
     groupe: GroupeParticipant = getattr(request, 'groupe', None)
-    email_contact = services_groupes.envoyer_identifiants(groupe)
+    email_contact = envoyer_identifiants(groupe)
     if email_contact:
         messages.success(request, f"L'email a été envoyé avec succès à {email_contact}.")
     else:
@@ -377,7 +392,7 @@ def exporter_inscriptions_olympiades_csv(request: HttpRequest) -> HttpResponse:
     if id_olympiades == 0:
         return HttpResponseForbidden("Export indisponible : OLYMPIADES_EPREUVE_ID non configuré.")
 
-    contenu = services_epreuves.exporter_inscriptions(id_olympiades, request.user)
+    contenu = exporter_inscriptions(id_olympiades, request.user)
     if contenu is None:
         return HttpResponseForbidden("Accès interdit.")
 
