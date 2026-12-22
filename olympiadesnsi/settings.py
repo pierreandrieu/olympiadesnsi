@@ -16,8 +16,8 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from dotenv import load_dotenv
 import os
-from decouple import Config, Csv
-from .logging_config import LOGGING
+from decouple import Config, Csv, AutoConfig
+from .logging_config import LOGGING, construire_logging
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -29,7 +29,7 @@ env_path = BASE_DIR + "/.env"
 load_dotenv(dotenv_path=env_path)
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # config Object with right path
-config = Config(env_path)
+config = AutoConfig(search_path=BASE_DIR)
 
 
 # Quick-start development settings - unsuitable for production
@@ -55,6 +55,7 @@ SESSION_COOKIE_SECURE = config('SESSION_COOKIE_SECURE', cast=bool)
 CSRF_COOKIE_SECURE = config('CSRF_COOKIE_SECURE', cast=bool)
 SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', cast=bool)
 DEBUG = config("DEBUG", default=False, cast=bool)
+LOGGING = construire_logging(DEBUG)
 OLYMPIADES_DATE_LIMITE_INSCRIPTION_STR = os.getenv("OLYMPIADES_DATE_LIMITE_INSCRIPTION_STR", "").strip()
 
 

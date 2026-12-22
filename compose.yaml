@@ -1,0 +1,29 @@
+name: olympiadesnsi
+
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8002:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    logging:
+      driver: local
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    env_file: .env.postgres
+    volumes:
+      - donnees_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  donnees_postgres:
