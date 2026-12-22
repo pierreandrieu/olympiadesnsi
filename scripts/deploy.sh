@@ -1,19 +1,41 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+# Déploie les Olympiades de NSI depuis le clone du VPS.
+set -euo pipefail
 
-cd "$(dirname "$0")/.."
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
-echo ""
-echo "🔄 Pulling latest code..."
-git pull
+domaine=${DOMAINE_OLYMPIADES:-ac-versailles.olympiades-nsi.fr}
+url_locale=${URL_LOCALE_OLYMPIADES:-http://127.0.0.1:8002/}
 
-echo ""
-echo "✍️  Writing static version..."
-./scripts/write_static_version.sh
+printf '%s\n' 'Mise à jour du dépôt'
+git pull --ff-only
+bash scripts/write_static_version.sh
 
-echo ""
-echo "📦 Running collectstatic..."
-python3 manage.py collectstatic --noinput
+printf '%s\n' "Vérification de Compose et construction de l'image web"
+docker compose config --quiet
+docker compose build web
 
-echo ""
-echo "✅ Done!"
+printf '%s\n' 'Vérifications Django et migrations'
+docker compose up -d --wait --wait-timeout 60 db redis
+docker compose run --rm -T --no-deps web python manage.py check
+docker compose run --rm -T --no-deps web python manage.py migrate --noinput
+
+printf '%s\n' 'Démarrage du site'
+docker compose up -d --no-deps web
+
+# Gunicorn démarre après collectstatic. Laisse au conteneur le temps de répondre.
+for (( essai = 1; essai <= 30; essai++ )); do
+    if code=$(curl -s --noproxy '*' --max-time 2 -o /dev/null -w '%{http_code}' \
+        -H "Host: $domaine" \
+        -H 'X-Forwarded-Proto: https' \
+        -H 'X-Forwarded-For: 127.0.0.1' \
+        "$url_locale") && [[ $code == 200 ]]; then
+        printf '%s\n' 'Déploiement terminé, Django répond en HTTP 200.'
+        exit 0
+    fi
+    sleep 1
+done
+
+printf 'Django ne répond pas en HTTP 200. Dernier code : %s\n' "${code:-indisponible}" >&2
+docker compose logs --tail=80 web >&2
+exit 1
