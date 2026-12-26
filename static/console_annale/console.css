@@ -1,0 +1,9 @@
+body { font: 15px/1.4 system-ui,sans-serif; margin: 12px; color: #263547; }
+textarea, pre { box-sizing: border-box; width: 100%; padding: 8px; border: 1px solid #c9d4df; border-radius: 4px; background: #f7f9fc; font: 14px/1.4 monospace; }
+pre { min-height: 2rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
+button { padding: .5rem .85rem; border: 1px solid #aebccd; border-radius: 4px; background: #fff; cursor: pointer; }
+h2 { font-size: 1rem; } #erreurs { color: #b42318; }
+
+.CodeMirror { height: 220px; border: 1px solid #c9d4df; border-radius: 4px; background: #f7f9fc; font: 14px/1.5 monospace; }
+.CodeMirror-gutters { background: #edf2f7; border-right: 1px solid #c9d4df; }
+.aide { font-size: .82rem; color: #52657a; margin: .4rem 0 .7rem; }

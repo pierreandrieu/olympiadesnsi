@@ -1,0 +1,2 @@
+# Dépendances supplémentaires du banc de charge.
+locust>=2.31,<3

@@ -1,0 +1,23 @@
+/* Un même rendu dans les formulaires, les annales et les épreuves. */
+.enonce-nsi { line-height: 1.55; overflow-wrap: anywhere; color: #263547; }
+.enonce-nsi p { margin: 0 0 .7rem; text-align: left; }
+.enonce-nsi h2, .enonce-nsi h3, .enonce-nsi h4, .enonce-nsi h5, .enonce-nsi h6 {
+    font-size: 1.12rem; font-weight: 700; text-align: left; margin: 1rem 0 .5rem;
+}
+.enonce-nsi :not(pre) > code { color: #193b63; background: #edf2f7; padding: .08rem .25rem; border-radius: 3px; }
+.enonce-nsi pre { background: #f3f5f8; padding: .8rem; border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.enonce-nsi pre code { color: inherit; }
+.enonce-nsi table { border-collapse: collapse; max-width: 100%; margin: .75rem 0; }
+.enonce-nsi td, .enonce-nsi th { border: 1px solid #bbc8d5; padding: .35rem .65rem; }
+.enonce-nsi th { background: #eaf0f6; }
+.enonce-nsi .enonce-consigne, .enonce-nsi .enonce-exemple, .enonce-nsi .enonce-remarque, .enonce-nsi .enonce-reponse {
+    padding: .65rem .85rem; background: #f1f5f9; border-left: 3px solid #42658c; margin: .7rem 0;
+}
+.enonce-nsi .enonce-consigne { border-color: #b57d2a; background: #fff7e7; }
+.enonce-nsi .enonce-reponse { border-color: #44674f; background: #eef5ef; }
+.enonce-nsi .ql-align-center { text-align: center; }
+.enonce-nsi .ql-align-right { text-align: right; }
+.enonce-nsi .ql-align-justify { text-align: justify; }
+.editeur-enonce .ql-editor { min-height: 220px; }
+.editeur-enonce textarea { font-family: monospace; min-height: 150px; }
+.CodeMirror .ligne-erreur-python { background: #ffe4e4; }

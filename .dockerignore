@@ -9,3 +9,8 @@ cache_django/
 logs/
 staticfiles/
 donnees_epreuve_28.csv
+
+# Banc de charge
+cache_django_charge/
+tests_charge/resultats/
+tests_charge/*.csv

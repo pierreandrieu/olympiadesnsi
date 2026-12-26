@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 
 from epreuve.models import Epreuve, Exercice, JeuDeTest, UserEpreuve, UserExercice
+from epreuve.services.enonces import nettoyer_enonce
 
 
 def temps_restant_a_ouverture(epreuve: Epreuve, participant: User) -> int | None:
@@ -94,7 +95,7 @@ def _donnees_exercice(exercice: Exercice, rendu: UserExercice) -> dict[str, obje
         "id": exercice.pk,
         "titre": exercice.titre,
         "bareme": exercice.bareme,
-        "enonce": exercice.enonce,
+        "enonce": nettoyer_enonce(exercice.enonce),
         "enonce_code": exercice.enonce_code,
         "type_exercice": exercice.type_exercice,
         "avec_jeu_de_test": exercice.avec_jeu_de_test,

@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.utils.timezone import now
 
 from epreuve.models import Epreuve, Exercice, MembreComite
+from epreuve.services.enonces import nettoyer_enonce
 import re
 
 from olympiadesnsi.constants import DEFAULT_MAX_SOUMISSIONS_PAR_EXERCICE, MAX_USERNAME_TAILLE
@@ -198,6 +199,9 @@ class ExerciceForm(forms.ModelForm):
                          "leur réponse pour le jeu de test est correcte."
             }),
         }
+
+    def clean_enonce(self):
+        return nettoyer_enonce(self.cleaned_data.get("enonce"))
 
     def clean(self):
         cleaned_data = super().clean()

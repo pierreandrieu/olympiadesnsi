@@ -7,7 +7,7 @@ from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group, User
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 from django.utils.crypto import get_random_string
 
@@ -24,10 +24,24 @@ class Command(BaseCommand):
         parser.add_argument("--csv", type=Path, default=Path("tests_charge/comptes.csv"))
         parser.add_argument("--initialiser-a-l-ouverture", action="store_true")
 
-    @transaction.atomic
     def handle(self, *args, **options):
         if not getattr(settings, "SIMULATION_CHARGE", False):
             raise CommandError("Utilisez --settings=olympiadesnsi.settings_charge.")
+        configuration = connection.settings_dict
+        if (
+            configuration["NAME"] != "olympiades_charge"
+            or configuration["USER"] != "olympiades_charge"
+            or configuration["HOST"] != "127.0.0.1"
+        ):
+            raise CommandError("La base de simulation locale est obligatoire.")
+        with connection.cursor() as curseur:
+            curseur.execute("SELECT current_database(), current_user")
+            if curseur.fetchone() != ("olympiades_charge", "olympiades_charge"):
+                raise CommandError("La connexion effective ne cible pas la base de simulation.")
+        self._preparer(options)
+
+    @transaction.atomic
+    def _preparer(self, options):
         if not 1 <= options["equipes"] <= 500 or not 1 <= options["exercices"] <= 50:
             raise CommandError("Choisissez entre 1 et 500 équipes et entre 1 et 50 exercices.")
         chemin = options["csv"]

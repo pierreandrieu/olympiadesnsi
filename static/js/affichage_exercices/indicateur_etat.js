@@ -1,5 +1,7 @@
 export function initIndicateursEtat(exercises, idIndicateur) {
     const etatExercicesContainer = document.getElementById(idIndicateur);
+    if (!etatExercicesContainer) return;
+    etatExercicesContainer.replaceChildren();
     exercises.forEach(exercise => {
         const indicateur = document.createElement('span');
         if(exercise.retour_en_direct) {
@@ -34,6 +36,7 @@ export function indicateurExoCourant(exoCourantId, exercises, idIndicateur) {
         i += 1;
         let exo = document.getElementById(`${idIndicateur}-${exercise.id}`);
 
+        if (!exo) return;
         exo.classList.remove('fa-solid');
         exo.classList.remove('fa-2xl');
         exo.classList.add('fa-regular');
@@ -41,6 +44,7 @@ export function indicateurExoCourant(exoCourantId, exercises, idIndicateur) {
     });
     let exoCourant = document.getElementById(`${idIndicateur}-${exoCourantId}`);
 
+    if (!exoCourant) return;
     exoCourant.classList.remove('fa-regular');
     exoCourant.classList.remove('fa-lg');
     exoCourant.classList.add('fa-solid');
@@ -49,6 +53,7 @@ export function indicateurExoCourant(exoCourantId, exercises, idIndicateur) {
 
 export function mettreAJourIndicateur(exerciseId, isSuccess, idIndicateur, codeRempli, codeRequis) {
     const indicateur = document.getElementById(`${idIndicateur}-${exerciseId}`);
+    if (!indicateur) return;
     indicateur.classList.remove(
         'indic-exo-non-soumis',
         'fa-circle-question',

@@ -22,3 +22,6 @@ logs
 maj_comptes_*.txt
 
 dump.txt
+
+# Banc de charge
+cache_django_charge/

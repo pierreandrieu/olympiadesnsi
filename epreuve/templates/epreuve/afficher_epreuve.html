@@ -2,12 +2,11 @@
 {% load static %}
 
 {% block prescripts %}
+    <link rel="stylesheet" href="{% static 'css/enonces.css' %}?v={{ STATIC_VERSION }}">
     <script id="url-soumission" type="text/plain">
     {{ url|escapejs }}
 </script>
 
-    <script src="{% static 'js/skulpt/skulpt.es5.min.js' %}?v={{ STATIC_VERSION }}"></script>
-    <script src="{% static 'js/skulpt/skulpt-stdlib.js' %}?v={{ STATIC_VERSION }}"></script>
     <script src="{% static 'js/charger_mathjax.js' %}?v={{ STATIC_VERSION }}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.0/es5/tex-mml-chtml.js"
             crossorigin="anonymous"></script>
@@ -48,13 +47,10 @@
             <div id="etat-exercices2"></div>
         </div>
 
-        <div id="etat-exercices2"></div>
 {% endblock %}
 
 {% block scripts %}
-    <script type="application/json" id="exercises-data">
-    {{ exercices_json|safe }}
-    </script>
+    {{ exercices_donnees|json_script:"exercises-data" }}
     <script src="{% static 'js/affichage_exercices/chronometre.js' %}?v={{ STATIC_VERSION }}"></script>
     <script type="module" src="{% static 'js/affichage_exercices/python.js' %}?v={{ STATIC_VERSION }}"></script>
     <script type="module" src="{% static 'js/affichage_exercices/main.js' %}?v={{ STATIC_VERSION }}"></script>

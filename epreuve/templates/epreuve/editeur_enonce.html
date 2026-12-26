@@ -1,0 +1,35 @@
+<div class="editeur-enonce" data-editeur-enonce>
+    <details class="my-2">
+        <summary>Exemple de mise en forme d'un énoncé</summary>
+        <div class="enonce-nsi border rounded p-3 mt-2" data-exemple>
+            <h4>Objectif</h4>
+            <p>Écrire une fonction <code>somme(t)</code> qui renvoie la somme des éléments du tableau <code>t</code>.</p>
+            <div class="enonce-exemple"><strong>Exemple :</strong> pour <code>t = [2, 4, 3]</code>, la somme vaut 9.</div>
+            <table><thead><tr><th>Tableau</th><th>Résultat</th></tr></thead><tbody><tr><td><code>[1, 5]</code></td><td>6</td></tr><tr><td><code>[]</code></td><td>0</td></tr></tbody></table>
+            <div class="enonce-consigne"><strong>Consigne :</strong> parcourir le tableau avec une boucle, sans utiliser <code>sum</code>.</div>
+            <div class="enonce-reponse"><strong>Réponse attendue :</strong> afficher uniquement la somme pour le jeu de test fourni.</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary my-2" data-inserer-exemple>Utiliser cet exemple comme modèle</button>
+    </details>
+    <div data-source>
+        {{ champ }}
+    </div>
+    <div class="d-none" data-visuel><div data-zone-texte></div></div>
+    <div class="d-flex flex-wrap gap-2 my-2">
+        <button type="button" class="btn btn-sm btn-outline-primary d-none" data-basculer>Éditeur visuel</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-apercu>Aperçu</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-tableau>Insérer un tableau (HTML)</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-formule>Insérer une formule LaTeX</button>
+        <label class="visually-hidden" for="style-encadre-enonce">Insérer un encadré</label>
+        <select id="style-encadre-enonce" class="form-select form-select-sm w-auto" data-encadre>
+            <option value="">Insérer un encadré…</option>
+            <option value="consigne">Consigne importante</option>
+            <option value="exemple">Exemple</option>
+            <option value="remarque">Remarque</option>
+            <option value="reponse">Réponse attendue</option>
+        </select>
+    </div>
+    <p class="form-text">Les styles sont communs à tous les sujets. Pour les tableaux et les encadrés personnalisés, privilégier le mode HTML. Les formules se rédigent entre signes dollar.</p>
+    <p class="form-text d-none" data-avertissement>Le mode visuel ne conserve pas tous les anciens styles et tableaux. Le contenu HTML reste inchangé tant que vous ne modifiez pas le texte visuel.</p>
+    <iframe title="Aperçu de l'énoncé" sandbox="" class="d-none border rounded w-100" style="height:320px" data-cadre></iframe>
+</div>

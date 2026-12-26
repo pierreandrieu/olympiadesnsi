@@ -1,0 +1,49 @@
+{% extends 'olympiadesnsi/base_extranet.html' %}
+{% load static enonces %}
+{% block prescripts %}
+    <link rel="stylesheet" href="{% static 'css/enonces.css' %}?v={{ STATIC_VERSION }}">
+    <script src="{% static 'js/charger_mathjax.js' %}?v={{ STATIC_VERSION }}"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.0/es5/tex-mml-chtml.js" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="{% static 'css/accueil.css' %}?v={{ STATIC_VERSION }}">
+{% endblock %}
+{% block content %}
+<div class="container annale-nsi py-4">
+    <a href="{% url 'home' %}">← Retour à l'accueil</a>
+    <h1 class="mt-3">Olympiades NSI 2025</h1>
+    <p class="lead">Sujet de l'épreuve pratique — consultation libre</p>
+    <p>Les énoncés sont accessibles sans compte. Cette version ne permet pas de soumettre de réponses.</p>
+    {% if jeux_publics %}
+        <p>Pour les exercices qui nécessitent un jeu de test, une instance de l'édition 2025 est proposée. Les réponses ne sont pas publiées.</p>
+    {% endif %}
+    {% if console_annale_url %}
+        <details class="my-4" data-console-annale="{{ console_annale_url }}">
+            <summary>Tester du Python (console expérimentale)</summary>
+            <p class="small mt-2">Console libre, sans enregistrement ni correction automatique.</p>
+            <div data-console-emplacement></div>
+        </details>
+        <script defer src="{% static 'js/console_annale.js' %}?v={{ STATIC_VERSION }}"></script>
+    {% endif %}
+    {% for exercice in exercices %}
+        <article class="card my-4">
+            <div class="card-body">
+                <h2 class="h4">{{ exercice.titre }}</h2>
+                {% if exercice.enonce %}<div class="enonce-nsi">{{ exercice.enonce|html_enonce }}</div>{% endif %}
+                {% if exercice.enonce_code %}<pre><code>{{ exercice.enonce_code }}</code></pre>{% endif %}
+                {% if exercice.jeu_public %}
+                    <section class="annale-jeu mt-3">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <h3 class="h6 mb-0">Jeu de test</h3>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-copier-jeu>Copier</button>
+                        </div>
+                        <pre class="mb-0"><code data-jeu-public>{{ exercice.jeu_public|force_escape }}</code></pre>
+                        <span class="small" role="status" data-copie-etat></span>
+                    </section>
+                {% endif %}
+            </div>
+        </article>
+    {% empty %}
+        <p>Aucun exercice disponible.</p>
+    {% endfor %}
+    {% if jeux_publics %}<script defer src="{% static 'js/annale_jeux.js' %}?v={{ STATIC_VERSION }}"></script>{% endif %}
+</div>
+{% endblock %}

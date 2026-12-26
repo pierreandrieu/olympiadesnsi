@@ -1,6 +1,11 @@
 {% extends 'olympiadesnsi/base_organisateur.html' %}
 {% load static %}
 
+{% block prescripts %}
+    <link rel="stylesheet" href="{% static 'css/enonces.css' %}?v={{ STATIC_VERSION }}">
+    <link rel="stylesheet" href="{% static 'vendor/quill/quill.snow.css' %}">
+{% endblock %}
+
 {% block content %}
     <div class="container mt-4">
         <h1 style="text-align: center">Ajout d'exercice pour {{ epreuve.nom }}</h1>
@@ -27,7 +32,11 @@
                             <i class="fas fa-question-circle ml-2" data-bs-toggle="tooltip" data-bs-placement="top"
                                title="{{ field.help_text }}"></i>
                         {% endif %}
-                        {{ field }}
+                        {% if field.name == "enonce" %}
+                            {% include "epreuve/editeur_enonce.html" with champ=field %}
+                        {% else %}
+                            {{ field }}
+                        {% endif %}
                         {% if field.errors %}
                             <div class="alert alert-danger">{{ field.errors }}</div>
                         {% endif %}
@@ -74,5 +83,8 @@
 {% endblock %}
 
 {% block scripts %}
+    <script defer src="{% static 'vendor/quill/quill.js' %}"></script>
+    <script defer src="{% static 'vendor/quill/purify.min.js' %}"></script>
+    <script defer src="{% static 'js/editeur_enonce.js' %}?v={{ STATIC_VERSION }}"></script>
     <script src="{% static 'js/creation_exercice.js' %}?v={{ STATIC_VERSION }}"></script>
 {% endblock %}

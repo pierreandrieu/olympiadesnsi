@@ -1,8 +1,8 @@
 # Recette et tests de charge
 
-Le banc utilise PostgreSQL 16 sur `127.0.0.1:55432`, une base dédiée
+Le banc utilise PostgreSQL local sur `127.0.0.1:5432` par défaut, une base dédiée
 `olympiades_charge` et des comptes fictifs. L’application de simulation écoute
-sur `127.0.0.1:8009`. Le serveur local n’envoie pas de courriels. Le scénario
+sur `127.0.0.1:8009`. Docker et Redis ne sont pas nécessaires. Le serveur local n’envoie pas de courriels. Le scénario
 Locust authentifie chaque équipe avec son propre compte et transmet les
 jetons CSRF habituels. Le limiteur est désactivé dans les réglages de charge,
 car toutes les équipes arrivent de la boucle locale. Ces mesures décrivent
@@ -31,7 +31,7 @@ Depuis la racine du projet, avec l’environnement virtuel habituel.
 ```bash
 docker compose -p olympiades-charge -f tests_charge/compose.yaml up -d --wait
 
-.venv/bin/python manage.py test --settings=olympiadesnsi.settings_charge
+CHARGE_DB_PORT=55432 .venv/bin/python manage.py test --settings=olympiadesnsi.settings_charge
 ```
 
 Django crée sa propre base de test et la nettoie à la fin. Pour rejouer uniquement
@@ -44,8 +44,35 @@ travail, le chronomètre, le quota, les réponses et les deux exports de correct
 
 ## Préparer puis lancer la charge
 
+Utiliser la base locale `olympiades_charge` et le rôle du même nom. Le mot de
+passe par défaut `charge_locale` est réservé à cette base fictive locale.
+Si nécessaire, définir `CHARGE_DB_PASSWORD` dans chaque terminal utilisé,
+par exemple avec `read -rs CHARGE_DB_PASSWORD; export CHARGE_DB_PASSWORD`.
+Ces paramètres sont des variables du shell, pas du fichier `.env`.
+Pour le PostgreSQL Docker facultatif, exporter `CHARGE_DB_PORT=55432` dans
+chaque terminal Django/Gunicorn après avoir démarré le conteneur.
+Ne pas utiliser les identifiants de production.
+
+Depuis la racine du projet, activer l’environnement virtuel habituel :
+
 ```bash
-.venv/bin/python -m pip install 'locust>=2.31,<3' 'gunicorn>=23,<26'
+source .venv/bin/activate
+python -m pip install -r tests_charge/requirements.txt
+python -m django --version
+gunicorn --version
+locust --version
+```
+
+Vérifier la connexion avant toute création de données :
+
+```bash
+python manage.py shell --settings=olympiadesnsi.settings_charge -c 'from django.db import connection; c = connection.cursor(); c.execute("SELECT current_database(), current_user"); print(c.fetchone()); c.close()'
+```
+
+Le résultat doit être `('olympiades_charge', 'olympiades_charge')`.
+Le cache sur fichiers du banc est isolé dans `cache_django_charge/`.
+
+```bash
 .venv/bin/python manage.py migrate --settings=olympiadesnsi.settings_charge
 .venv/bin/python manage.py preparer_charge --settings=olympiadesnsi.settings_charge \
   --equipes 5 --exercices 10 --csv tests_charge/fumee.csv
@@ -57,7 +84,7 @@ Démarrer le serveur dans un terminal ouvert à la racine du projet.
 ```bash
 DJANGO_SETTINGS_MODULE=olympiadesnsi.settings_charge \
   .venv/bin/gunicorn olympiadesnsi.wsgi:application \
-  --bind 127.0.0.1:8009 --workers 2 --threads 4
+  --bind 127.0.0.1:8009 --workers 3 --access-logfile - --error-logfile -
 ```
 
 Lancer le scénario dans un autre terminal.
@@ -87,7 +114,8 @@ l’authentification, l’ouverture et la soumission doivent chacune avoir des
 requêtes réussies. Comparer les erreurs et les percentiles p95/p99 par étape,
 avec le même nombre de processus et de threads d’une mesure à l’autre.
 
-Arrêter Gunicorn avec Ctrl+C et arrêter la base locale avec
+Arrêter Gunicorn avec Ctrl+C. Si le PostgreSQL Docker facultatif est utilisé,
+arrêter uniquement son conteneur avec
 
 ```bash
 docker compose -p olympiades-charge -f tests_charge/compose.yaml stop

@@ -1,9 +1,9 @@
-export function ajouterTesteurPython(container, codeParDefaut = "") {
+export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDefaut = "") {
     const bloc = document.createElement("div");
     bloc.className = "testeur-python mt-3 p-2 border rounded bg-light";
 
     const titre = document.createElement("h5");
-    titre.textContent = "Console python (utilisation de print obligatoires pour afficher)";
+    titre.textContent = "Console Python";
     titre.style.textAlign = "center";
     bloc.appendChild(titre);
 
@@ -11,9 +11,9 @@ export function ajouterTesteurPython(container, codeParDefaut = "") {
     sousTitre.className = "alert alert-info my-3 py-2 px-3";
     sousTitre.style.fontSize = "0.95em";
     sousTitre.innerHTML =
-        "💡 <strong>Important :</strong> lorsque vous enregistrez et testez votre solution, <strong>le code et la sortie affichée sous la console sont enregistrés</strong>.<br>" +
+        "<strong>Important :</strong> lorsque vous enregistrez et testez votre solution, <strong>le code et la sortie de la dernière exécution réussie sont enregistrés</strong>.<br>" +
         "Pour que votre réponse enregistrée soit considérée comme juste, <strong>seule la bonne réponse doit apparaître en sortie de la console.</strong> " +
-        "Vous pouvez donc faire autant de <code>print()</code> que vous voulez pour vos tests_epreuve, mais assurez-vous de n’afficher que la réponse attendue au moment de soumettre." +
+        "Vous pouvez donc faire autant de <code>print()</code> que vous voulez pour vos tests, mais assurez-vous de n’afficher que la réponse attendue au moment de soumettre." +
         "<br>Vous pouvez également sauvegarder votre travail non fini pour en conserver une sauvegarde et ne pas avoir à tout réécrire en cas de nécessité de recharger la page.";
     bloc.appendChild(sousTitre);
 
@@ -120,41 +120,114 @@ export function ajouterTesteurPython(container, codeParDefaut = "") {
     bouton.style.marginTop = "10px";
     bloc.appendChild(bouton);
 
+    const arreter = document.createElement("button");
+    arreter.type = "button";
+    arreter.textContent = "Interrompre";
+    arreter.className = "btn btn-outline-secondary btn-sm mb-2";
+    arreter.disabled = true;
+    bloc.appendChild(arreter);
+
     const resultat = document.createElement("pre");
-    resultat.textContent = "Résultat ou erreur ici…";
     resultat.className = "output-result py-2 px-3 bg-white border rounded";
     resultat.style.minHeight = "2em";
+    resultat.textContent = reponseParDefaut || "";
     bloc.appendChild(resultat);
 
-    bouton.addEventListener("click", () => {
+    const diagnostic = document.createElement("pre");
+    diagnostic.className = "text-danger small";
+    diagnostic.setAttribute("role", "status");
+    diagnostic.style.whiteSpace = "pre-wrap";
+    bloc.appendChild(diagnostic);
+
+    let travailleur = null;
+    let delai = null;
+    let ligneErreur = null;
+    let codeExecute = codeNettoye;
+    let executionValide = Boolean(reponseParDefaut);
+
+    // Les données soumises ne dépendent plus du texte du diagnostic.
+    bloc.lireCodePython = () => editor.getValue().replace(/\u200B/g, "");
+    bloc.lireReponsePython = () => executionValide && codeExecute === bloc.lireCodePython()
+        ? resultat.textContent.trim() : "";
+
+    function terminer() {
+        clearTimeout(delai);
+        if (travailleur) travailleur.terminate();
+        travailleur = null;
+        bouton.disabled = false;
+        arreter.disabled = true;
+    }
+
+    function effacerErreur() {
+        if (ligneErreur !== null) editor.removeLineClass(ligneErreur, "background", "ligne-erreur-python");
+        ligneErreur = null;
+        diagnostic.textContent = "";
+    }
+
+    editor.on("change", () => {
+        effacerErreur();
+        executionValide = false;
+        if (travailleur) terminer();
         resultat.textContent = "";
-        const code = editor.getValue().replace(/\u200B/g, '');
-
-        const outf = (text) => {
-            resultat.textContent += text + "\n";
-        };
-
-        const builtinRead = (x) => {
-            if (Sk.builtinFiles === undefined || Sk.builtinFiles["files"][x] === undefined) {
-                throw `File not found: '${x}'`;
-            }
-            return Sk.builtinFiles["files"][x];
-        };
-
-        Sk.configure({output: outf, read: builtinRead});
-
-        Sk.misceval.asyncToPromise(() =>
-            Sk.importMainWithBody("<stdin>", false, code, true)
-        )
-            .then(() => {
-                if (resultat.textContent.trim() === "") {
-                    resultat.textContent = "(Aucun résultat)";
-                }
-            })
-            .catch(err => {
-                resultat.textContent = `❌ Erreur : ${err.toString()}`;
-            });
     });
 
+    bouton.type = "button";
+    bouton.addEventListener("click", () => {
+        terminer();
+        effacerErreur();
+        executionValide = false;
+        resultat.textContent = "";
+        codeExecute = bloc.lireCodePython();
+        bouton.disabled = true;
+        arreter.disabled = false;
+        try {
+            travailleur = new Worker(new URL("./skulpt_worker.js", import.meta.url));
+            travailleur.onmessage = ({data}) => {
+                if (data.type === "sortie") {
+                    if (resultat.textContent.length + data.texte.length > 65536) {
+                        diagnostic.textContent = "Sortie trop volumineuse ; exécution interrompue.";
+                        terminer();
+                        return;
+                    }
+                    resultat.textContent += data.texte;
+                } else if (data.type === "termine") {
+                    executionValide = true;
+                    if (!resultat.textContent) diagnostic.textContent = "Aucun affichage (utilisez print).";
+                    terminer();
+                } else if (data.type === "erreur") {
+                    diagnostic.textContent = data.message;
+                    if (Number.isInteger(data.ligne) && data.ligne > 0 && data.ligne <= editor.lineCount()) {
+                        ligneErreur = editor.addLineClass(data.ligne - 1, "background", "ligne-erreur-python");
+                        editor.scrollIntoView({line: data.ligne - 1, ch: 0});
+                    }
+                    terminer();
+                }
+            };
+            travailleur.onerror = () => {
+                diagnostic.textContent = "Impossible de démarrer la console Python. Rechargez la page.";
+                terminer();
+            };
+            delai = setTimeout(() => {
+                diagnostic.textContent = "Durée maximale d'exécution dépassée (30 secondes).";
+                terminer();
+            }, 30000);
+            travailleur.postMessage({code: codeExecute});
+        } catch (erreur) {
+            diagnostic.textContent = "Console Python indisponible : " + erreur.message;
+            terminer();
+        }
+    });
+    arreter.addEventListener("click", () => {
+        terminer();
+        diagnostic.textContent = "Exécution interrompue.";
+    });
+    // En changeant d'exercice, on libère le moteur et ses ressources.
+    const observateur = new MutationObserver(() => {
+        if (!bloc.isConnected) {
+            terminer();
+            observateur.disconnect();
+        }
+    });
     container.appendChild(bloc);
+    observateur.observe(document.body, {childList: true, subtree: true});
 }

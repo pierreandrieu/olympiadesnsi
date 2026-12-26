@@ -39,8 +39,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (exercices.length > 0) {
-        creerElementsExercice(exercices[nav.currentExerciseIndex], container, lectureSeule);
         initIndicateursEtats(exercices);
+        creerElementsExercice(exercices[nav.currentExerciseIndex], container, lectureSeule);
         mettreAJourValeursExercice(exercices[nav.currentExerciseIndex]);
         indicateurExoCourants(exercices[nav.currentExerciseIndex].id, exercices);
     }

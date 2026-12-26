@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console Python libre</title>
+<link rel="stylesheet" href="codemirror/codemirror.css">
+<link rel="stylesheet" href="console.css">
+<script defer src="codemirror/codemirror.js"></script>
+<script defer src="codemirror/python.js"></script>
+<script defer src="console.js"></script>
+</head>
+<body>
+<label for="code">Code Python (CPython / Pyodide)</label>
+<textarea id="code" spellcheck="false" rows="8">print("Bonjour !")</textarea>
+<p id="aide-editeur" class="aide">Tab : indenter · Maj+Tab : désindenter · Échap : passer au bouton Exécuter</p>
+<div><button id="executer">Exécuter</button> <button id="interrompre" disabled>Interrompre</button></div>
+<p id="etat" role="status">Le moteur sera chargé lors de la première exécution.</p>
+<h2>Sortie</h2><pre id="sortie"></pre>
+<h2>Erreurs</h2><pre id="erreurs"></pre>
+</body>
+</html>

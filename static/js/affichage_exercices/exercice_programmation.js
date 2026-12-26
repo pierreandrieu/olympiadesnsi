@@ -140,7 +140,8 @@ export function creerElementsExercice(exercice, container, lectureSeule = false)
         const consoleWrapper = document.createElement('div');
         consoleWrapper.id = `console-python-${exercice.id}`;
         container.appendChild(consoleWrapper);
-        ajouterTesteurPython(consoleWrapper, exercice.code_enregistre || "");
+        ajouterTesteurPython(consoleWrapper, exercice.code_enregistre || "",
+            exercice.reponse_jeu_de_test_enregistree || "");
 
         // Centrage du titre et du bouton sera géré dans `ajouterTesteurPython`
     }
@@ -206,13 +207,9 @@ function soumettreReponse(exercice) {
     let instanceResponse = '';
 
     if (exercice.code_a_soumettre === 'python') {
-        const codeLines = document.querySelectorAll(`#console-python-${exerciseId} .CodeMirror-line`);
-        codeSubmission = Array.from(codeLines)
-            .map(line => line.textContent.replace(/\u200B/g, ''))
-            .join('\n');
-
-        const outputElement = document.querySelector(`#console-python-${exerciseId} .output-result`);
-        instanceResponse = outputElement?.textContent.replace(/\u200B/g, '').trim() || '';
+        const consolePython = document.querySelector(`#console-python-${exerciseId} .testeur-python`);
+        codeSubmission = consolePython?.lireCodePython?.() || "";
+        instanceResponse = consolePython?.lireReponsePython?.() || "";
     } else {
         codeSubmission = document.getElementById(`code-submission-${exerciseId}`)?.value || '';
         instanceResponse = document.getElementById(`instance-response-${exerciseId}`)?.value || '';

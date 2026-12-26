@@ -15,6 +15,7 @@ from django.contrib import messages
 from django.urls import reverse
 from epreuve.models import Epreuve, Exercice, JeuDeTest, MembreComite, UserEpreuve, UserExercice
 from epreuve.forms import ExerciceForm, AjoutOrganisateurForm
+from epreuve.services.enonces import nettoyer_enonce
 from epreuve.services.ouverture import preparer_exercices_participant, temps_restant_a_ouverture
 from epreuve.services.resultats import exporter_rendus, preparer_rendus_participants
 from epreuve.services.soumissions import (
@@ -142,6 +143,7 @@ def afficher_epreuve(request: HttpRequest, epreuve_id: int) -> HttpResponse:
     return render(request, "epreuve/afficher_epreuve.html", {
         "epreuve": epreuve,
         "exercices_json": json.dumps(exercices),
+        "exercices_donnees": exercices,
         "temps_restant": temps_restant,
         "url": reverse("soumettre", kwargs={"hash_epreuve_id": encode_id(epreuve.id)}),
         "template_base": "olympiadesnsi/base_participant.html",
@@ -180,7 +182,7 @@ def visualiser_epreuve_organisateur(request, epreuve_id: int):
             'id': ex.id,
             'titre': ex.titre,
             'bareme': ex.bareme,
-            'enonce': ex.enonce,
+            'enonce': nettoyer_enonce(ex.enonce),
             'enonce_code': ex.enonce_code,
             'type_exercice': ex.type_exercice,
             'avec_jeu_de_test': ex.avec_jeu_de_test,
@@ -202,6 +204,7 @@ def visualiser_epreuve_organisateur(request, epreuve_id: int):
     return render(request, 'epreuve/afficher_epreuve.html', {
         'epreuve': epreuve,
         'exercices_json': exercices_json,
+        'exercices_donnees': exercices_json_list,
         'temps_restant': temps_restant_secondes,
         "lecture_seule": True,
         "template_base": "olympiadesnsi/base_organisateur.html",

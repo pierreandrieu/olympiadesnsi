@@ -1,0 +1,39 @@
+/* Styles limités à l'accueil et aux annales publiques. */
+.accueil-nsi { color: #334155; --bleu-nsi: #142b49; --ocre-nsi: #e9b44c; }
+.accueil-nsi .accueil-bandeau { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: center; gap: 2rem; background: var(--bleu-nsi); color: white; border-radius: 12px; padding: clamp(1.25rem, 3vw, 2.4rem); }
+.accueil-nsi .accueil-bandeau h1 { font-size: clamp(1.65rem, 3.2vw, 2.5rem); line-height: 1.12; color: white; font-weight: 700; text-align: left; margin: .5rem 0 1rem; }
+.accueil-nsi .accueil-edition { color: var(--ocre-nsi); font-size: .83rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; margin-bottom: .6rem; }
+.accueil-nsi .accueil-academies { color: #d3e2f5; font-weight: 700; }
+.accueil-nsi .accueil-intro { color: #e5edf7; margin-bottom: 0; line-height: 1.65; }
+.accueil-nsi .accueil-annale { background: #203d60; border: 1px solid #536a85; border-left: 4px solid var(--ocre-nsi); border-radius: 8px; padding: 1.2rem; }
+.accueil-nsi .accueil-annale h2 { color: white; font-size: 1.5rem; text-align: left; }
+.accueil-nsi .accueil-bouton-annale { background: var(--ocre-nsi); color: #142b49; font-weight: 700; white-space: normal; }
+.accueil-nsi .accueil-bouton-annale:hover { background: #f5cb77; color: #142b49; }
+.accueil-nsi .accueil-chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 1rem 0 0; background: #eaf1f9; padding: 1rem .5rem; border-radius: 8px; text-align: center; }
+.accueil-nsi .accueil-chiffres div + div { border-left: 1px solid #c8d6e6; }
+.accueil-nsi .accueil-chiffres dd { font-size: clamp(1.35rem, 2.5vw, 2rem); color: var(--bleu-nsi); font-weight: 700; margin: 0; }
+.accueil-nsi .accueil-chiffres dt { font-weight: 400; font-size: .93rem; }
+.accueil-nsi .accueil-section { margin-top: 2rem; }
+.accueil-nsi .accueil-section h2 { font-size: 1.65rem; color: var(--bleu-nsi); text-align: left; margin-bottom: 1.2rem; }
+.accueil-nsi .accueil-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.accueil-nsi .accueil-carte { display: flex; flex-direction: column; align-items: flex-start; background: white; border: 1px solid #d5dfe9; border-top: 3px solid #245da8; border-radius: 8px; padding: 1.15rem; }
+.accueil-nsi h3 { font-size: 1.25rem; color: var(--bleu-nsi); text-align: left; }
+.accueil-nsi .accueil-carte a { margin-top: auto; white-space: normal; }
+.accueil-nsi .accueil-carte .btn-primary { background: #245da8; border-color: #245da8; color: white; }
+.accueil-nsi .accueil-carte .btn-primary:hover { background: #142b49; }
+.accueil-nsi .accueil-epreuves { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.accueil-nsi .accueil-epreuves article { border-top: 2px solid #c8d6e6; padding-top: .9rem; }
+.accueil-nsi .accueil-epreuves p { margin-bottom: 0; }
+.accueil-nsi .accueil-inscriptions { background: #f1f5f9; border-radius: 8px; padding: 1.5rem; }
+.accueil-nsi p { text-align: left; }
+.accueil-nsi a:focus-visible { outline: 3px solid #aa6700; outline-offset: 4px; }
+.annale-nsi pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f1f5f9; padding: 1rem; border-radius: 6px; }
+.annale-nsi .annale-enonce { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+    .accueil-nsi .accueil-bandeau, .accueil-nsi .accueil-grille { grid-template-columns: 1fr; }
+    .accueil-nsi .accueil-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0; }
+    .accueil-nsi .accueil-chiffres div:nth-child(3) { border-left: 0; }
+}
+
+.annale-nsi .annale-jeu { border-left: 3px solid #42658c; padding: .75rem; background: #f3f6fa; border-radius: 4px; }
+.annale-nsi .annale-jeu pre { background: #fff; max-height: 24rem; overflow: auto; }

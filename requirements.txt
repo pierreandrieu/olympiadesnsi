@@ -15,3 +15,4 @@ django_extensions
 pytest
 gunicorn>=25.3
 redis~=7.0
+nh3>=0.3.2,<0.4
