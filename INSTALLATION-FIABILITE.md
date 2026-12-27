@@ -58,3 +58,33 @@ BASE_URL permet de tester une préproduction. Playwright utilise réellement Edg
 avec le canal msedge ; Chromium n'est pas un substitut à la vérification des
 restrictions académiques. Ces tests vérifient la page publique et les requêtes
 vers des domaines tiers, pas l'intégralité d'une épreuve authentifiée.
+
+## Cache des ressources et pages légères
+
+Les templates applicatifs chargent les bibliothèques selon leurs usages :
+le template de base ne charge que Bootstrap CSS, les deux CSS du site et les
+images. Les icônes, jQuery, DataTables, Highlight.js et Bootstrap JavaScript
+sont demandés dans les templates qui en ont besoin. L'ordre des scripts des
+pages concernées est conservé. Les consoles Python et MathJax sont inchangés.
+
+En production, les URL statiques portant la version actuelle (?v=...) peuvent
+être conservées 7 jours dans le cache HTTP. Le script de déploiement génère
+une nouvelle version avant construction de l'image. Sans version ou avec une
+ancienne version, les fichiers de l'application conservent le cache court de
+WhiteNoise (60 s) ; les bibliothèques et images ont un cache d'une heure.
+Les imports relatifs des bibliothèques restent non versionnés, et les anciens
+fichiers ne sont pas conservés par le serveur : éviter un déploiement pendant
+une épreuve en cours. Les réponses privées et les pages HTML dynamiques
+ne reçoivent pas de cache prolongé. Le cache prolongé est désactivé en DEBUG.
+
+Après déploiement, vérifier les en-têtes (adapter le domaine) :
+
+    curl -I https://ac-versailles.olympiades-nsi.fr/static/vendor/bootstrap/bootstrap.min.css
+    # max-age=3600 ; sans version.
+    version=$(cat olympiadesnsi/.staticversion)
+    curl -I "https://ac-versailles.olympiades-nsi.fr/static/vendor/bootstrap/bootstrap.min.css?v=$version"
+    # max-age=604800 ; URL de la version courante.
+
+Puis vérifier la navigation normale (sans rechargement forcé) dans le navigateur,
+la connexion enseignant, la demande de lien, la liste des groupes et les rendus
+organisateur, ainsi que l'exécution Python et l'affichage des formules.

@@ -6,10 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ epreuve.nom }} — mode simplifié</title>
     <link rel="stylesheet" href="{% static 'css/fiabilite.css' %}?v={{ STATIC_VERSION }}">
-    <link rel="stylesheet" href="{% static 'css/enonces.css' %}">
+    <link rel="stylesheet" href="{% static 'css/enonces.css' %}?v={{ STATIC_VERSION }}">
     <link rel="stylesheet" href="{% static 'css/navigation.css' %}?v={{ STATIC_VERSION }}">
 </head>
-<body class="mode-simple" data-equipe="{{ request.user.pk }}" data-epreuve="{{ epreuve.pk }}" data-worker-python="{% static 'js/affichage_exercices/skulpt_worker.compat.js' %}" data-url-brouillon="{{ url_brouillon }}">
+<body class="mode-simple" data-equipe="{{ request.user.pk }}" data-epreuve="{{ epreuve.pk }}" data-worker-python="{% static 'js/affichage_exercices/skulpt_worker.compat.js' %}?v={{ STATIC_VERSION }}" data-url-brouillon="{{ url_brouillon }}">
 {% include 'olympiadesnsi/navigation.html' %}
 <main>
     <a href="{% url 'afficher_epreuve' epreuve.hashid %}">Revenir à l'affichage habituel</a>
@@ -61,7 +61,7 @@
         </section>
     {% endfor %}
 </main>
-<script src="{% static 'js/affichage_exercices/chronometre.js' %}"></script>
+<script src="{% static 'js/affichage_exercices/chronometre.js' %}?v={{ STATIC_VERSION }}"></script>
 <script src="{% static 'js/affichage_exercices/simple.js' %}?v={{ STATIC_VERSION }}"></script>
 </body>
 </html>

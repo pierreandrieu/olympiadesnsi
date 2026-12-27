@@ -3,7 +3,7 @@
 {% block prescripts %}
     <link rel="stylesheet" href="{% static 'css/enonces.css' %}?v={{ STATIC_VERSION }}">
     <script src="{% static 'js/charger_mathjax.js' %}?v={{ STATIC_VERSION }}"></script>
-    <script defer src="{% static 'vendor/mathjax/es5/tex-mml-chtml.js' %}"></script>
+    <script defer src="{% static 'vendor/mathjax/es5/tex-mml-chtml.js' %}?v={{ STATIC_VERSION }}"></script>
     <link rel="stylesheet" href="{% static 'css/accueil.css' %}?v={{ STATIC_VERSION }}">
 {% endblock %}
 {% block content %}

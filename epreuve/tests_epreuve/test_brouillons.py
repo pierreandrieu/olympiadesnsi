@@ -33,6 +33,11 @@ class BrouillonsTests(TestCase):
         self.assertIsNone(self.rendu.solution_instance_participant)
         page = self.client.get(reverse("afficher_epreuve", args=[self.epreuve.hashid]))
         self.assertEqual(page.context["exercices_donnees"][0]["code_brouillon"], "print(42)")
+        for ressource in ("fontawesome/css/all.min.css", "highlight/default.min.css",
+                          "highlight/highlight.min.js", "codemirror/codemirror.js",
+                          "mathjax/es5/tex-mml-chtml.js", "main.compat.js"):
+            self.assertContains(page, ressource)
+        self.assertNotContains(page, "dataTables.min.js")
         self.assertIn("no-store", page["Cache-Control"])
 
     def test_pas_decrasement_par_une_revision_ancienne(self):

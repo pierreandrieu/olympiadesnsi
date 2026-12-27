@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.http import HttpResponse
 from django.template.loader import get_template
 from django.views.decorators.cache import never_cache
@@ -10,6 +11,7 @@ def erreur_http(code, titre, message):
     # Pas de contexte utilisateur, de requête DB ou de données d'exception.
     html = get_template("olympiadesnsi/erreur_http.html").render({
         "code": code, "titre": titre, "message": message,
+        "STATIC_VERSION": settings.STATIC_VERSION,
     })
     reponse = HttpResponse(html, status=code)
     reponse["Cache-Control"] = "no-store"

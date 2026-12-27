@@ -1,6 +1,10 @@
 {% extends "olympiadesnsi/base_organisateur.html" %}
 {% load static %}
 
+{% block bibliotheques %}
+    {% include 'olympiadesnsi/bibliotheques.html' with tableaux=True %}
+{% endblock %}
+
 {% block title %}Mes groupes{% endblock %}
 
 {% block content %}

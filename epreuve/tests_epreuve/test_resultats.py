@@ -110,6 +110,9 @@ class ResultatsTests(TestCase):
         url = reverse("rendus_participants", args=[self.epreuve.hashid])
         reponse = self.client.get(url)
         self.assertContains(reponse, 'id="rendus-participants"')
+        self.assertContains(reponse, "jquery.min.js")
+        self.assertContains(reponse, "dataTables.min.js")
+        self.assertContains(reponse, "data_tables_custom.js")
         bloc = re.search(
             r'<script id="rendus-participants" type="application/json">(.*?)</script>',
             reponse.content.decode(),

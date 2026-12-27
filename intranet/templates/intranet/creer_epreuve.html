@@ -1,6 +1,13 @@
 {% extends 'olympiadesnsi/base_organisateur.html' %}
 {% load static %}
 
+{% block bibliotheques %}
+    {% include 'olympiadesnsi/bibliotheques.html' with icones=True %}
+{% endblock %}
+{% block bootstrap_js %}
+    {% include 'olympiadesnsi/bootstrap_js.html' %}
+{% endblock %}
+
 {% block content %}
     <div class="container mt-4">
     {% if epreuve %}

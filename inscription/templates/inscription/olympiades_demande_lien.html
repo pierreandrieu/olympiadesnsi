@@ -3,6 +3,10 @@
 {% load crispy_forms_filters %}
 {% load crispy_forms_tags %}
 
+{% block bibliotheques %}
+    {% include 'olympiadesnsi/bibliotheques.html' with jquery=True %}
+{% endblock %}
+
 {% block content %}
     <div class="container my-4">
         <h1 class="h2 mb-3">Accéder à l'espace enseignant</h1>
@@ -55,5 +59,5 @@
 {% endblock %}
 
 {% block scripts %}
-    <script src="{% static 'js/olympiades_demande_inscription.js' %}"></script>
+    <script src="{% static 'js/olympiades_demande_inscription.js' %}?v={{ STATIC_VERSION }}"></script>
 {% endblock %}

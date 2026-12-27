@@ -3,6 +3,10 @@
 {% load crispy_forms_filters %}
 {% load crispy_forms_tags %}
 
+{% block bibliotheques %}
+    {% include 'olympiadesnsi/bibliotheques.html' with jquery=True %}
+{% endblock %}
+
 {% block content %}
     <div class="container my-4">
 

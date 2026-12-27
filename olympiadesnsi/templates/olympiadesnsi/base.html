@@ -6,15 +6,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {% load static %}
-    <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
-    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
-    <link rel="stylesheet" href="{% static 'vendor/highlight/default.min.css' %}">
-    <link rel="stylesheet" href="{% static 'vendor/datatables/dataTables.dataTables.min.css' %}">
-    <script src="{% static 'vendor/jquery/jquery.min.js' %}"></script>
-    <script src="{% static 'vendor/datatables/dataTables.min.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}?v={{ STATIC_VERSION }}">
+    {% block bibliotheques %}{% endblock %}
     <link rel="stylesheet" href="{% static 'css/style.css' %}?v={{ STATIC_VERSION }}">
     <link rel="stylesheet" href="{% static 'css/navigation.css' %}?v={{ STATIC_VERSION }}">
-    <link rel="icon" href="{% static 'images/favicon.ico' %}">
+    <link rel="icon" href="{% static 'images/favicon.ico' %}?v={{ STATIC_VERSION }}">
 
     {% block prescripts %}{% endblock %}
 </head>
@@ -29,9 +25,9 @@
 <footer class="mt-auto py-4 bg-light">
   <div class="container text-center">
     <div class="logo-container my-3">
-        <img src="{% static 'images/montpellier.png' %}" alt="Logo Académie de Montpellier" class="logo-academie ms-2">
-        <img src="{% static 'images/toulouse.png' %}" alt="Logo Académie de Toulouse" class="logo-academie ms-2">
-        <img src="{% static 'images/versailles.png' %}" alt="Logo Académie de Versailles"
+        <img src="{% static 'images/montpellier.png' %}?v={{ STATIC_VERSION }}" alt="Logo Académie de Montpellier" class="logo-academie ms-2">
+        <img src="{% static 'images/toulouse.png' %}?v={{ STATIC_VERSION }}" alt="Logo Académie de Toulouse" class="logo-academie ms-2">
+        <img src="{% static 'images/versailles.png' %}?v={{ STATIC_VERSION }}" alt="Logo Académie de Versailles"
              class="logo-academie me-2">
 
     </div>
@@ -41,7 +37,7 @@
 
 
 
-<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+{% block bootstrap_js %}{% endblock %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

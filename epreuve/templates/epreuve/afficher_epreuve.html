@@ -1,6 +1,10 @@
 {% extends template_base %}
 {% load static %}
 
+{% block bibliotheques %}
+    {% include 'olympiadesnsi/bibliotheques.html' with icones=True coloration=True %}
+{% endblock %}
+
 {% block prescripts %}
     <link rel="stylesheet" href="{% static 'css/enonces.css' %}?v={{ STATIC_VERSION }}">
     <script id="url-soumission" type="text/plain">
@@ -8,8 +12,8 @@
 </script>
 
     <script src="{% static 'js/charger_mathjax.js' %}?v={{ STATIC_VERSION }}"></script>
-    <script src="{% static 'vendor/mathjax/es5/tex-mml-chtml.js' %}"></script>
-    <script src="{% static 'vendor/highlight/highlight.min.js' %}"></script>
+    <script src="{% static 'vendor/mathjax/es5/tex-mml-chtml.js' %}?v={{ STATIC_VERSION }}"></script>
+    <script src="{% static 'vendor/highlight/highlight.min.js' %}?v={{ STATIC_VERSION }}"></script>
 
 {% endblock %}
 
@@ -61,8 +65,8 @@
 {% block scripts %}
     {{ exercices_donnees|json_script:"exercises-data" }}
     <script src="{% static 'js/affichage_exercices/chronometre.js' %}?v={{ STATIC_VERSION }}"></script>
-    <link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.css' %}">
-    <script src="{% static 'vendor/codemirror/codemirror.js' %}"></script>
-    <script src="{% static 'vendor/codemirror/python.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.css' %}?v={{ STATIC_VERSION }}">
+    <script src="{% static 'vendor/codemirror/codemirror.js' %}?v={{ STATIC_VERSION }}"></script>
+    <script src="{% static 'vendor/codemirror/python.js' %}?v={{ STATIC_VERSION }}"></script>
     <script defer src="{% static 'js/affichage_exercices/main.compat.js' %}?v={{ STATIC_VERSION }}"></script>
 {% endblock %}

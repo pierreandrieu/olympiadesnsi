@@ -1,6 +1,10 @@
 {% extends 'olympiadesnsi/base_participant.html' %}
 {% load static %}
 
+{% block bibliotheques %}
+    {% include 'olympiadesnsi/bibliotheques.html' with icones=True %}
+{% endblock %}
+
 {% block content %}
     <div class="container mt-4">
         <h1>{{ epreuve.nom }}</h1>

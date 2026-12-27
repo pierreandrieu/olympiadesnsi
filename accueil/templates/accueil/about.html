@@ -1,5 +1,9 @@
 {% extends 'olympiadesnsi/base_extranet.html' %}
 
+{% block bibliotheques %}
+    {% include 'olympiadesnsi/bibliotheques.html' with icones=True %}
+{% endblock %}
+
 {% block title %} Olympiades NSI - À propos {% endblock %}
 
 {% block content %}
