@@ -5,7 +5,6 @@
 {% endblock %}
 {% block content %}
 <main class="container page-information pb-5">
-    <a href="{% url 'home' %}">Retour à l'accueil</a>
     <h1>Gestion des données</h1>
     <p class="intro">La plateforme utilise les informations nécessaires à l'inscription, au déroulement et à la correction des Olympiades de NSI.</p>
     {% if not notice_complete %}
@@ -25,7 +24,7 @@
         <p>Les seules informations nominatives demandées pour l'inscription sont le nom, le prénom et l'adresse électronique académique de l'enseignant. Les informations publiques du lycée (code UAI, nom, commune, adresse électronique institutionnelle) complètent l'inscription, avec le nombre d'élèves et d'équipes.</p>
         <p>La création d'un compte enseignant est facultative : il reste possible d'accéder au portail par un lien personnel reçu par courriel.</p>
         <p>Le portail permet aux enseignants de consulter leurs inscriptions, de suivre les connexions et la progression de leurs équipes et de gérer leurs identifiants. Il leur permet aussi d'associer les identifiants de l'épreuve écrite et de l'épreuve pratique, afin de faciliter le rapprochement des résultats par le jury.</p>
-        <p>Le tableau de suivi enseignant ne donne pas accès aux programmes ni aux réponses des élèves.</p>
+        <p>Le tableau de suivi enseignant ne donne pas accès aux programmes des élèves.</p>
     </section>
 
     <section>
@@ -59,7 +58,7 @@
     <section>
         <h2>Responsabilité et contact</h2>
         <p><strong>Responsable opérationnel de la gestion des données : Pierre Andrieu.</strong> Il assure seul, à ce jour, l’administration technique de la plateforme et de sa base de données.</p>
-        <p><strong>Responsable du traitement :</strong> {{ informations.responsable|default:"À confirmer avec les responsables académiques." }}</p>
+        <p><strong>Responsable du traitement :</strong> {{ informations.responsable|default:"À confirmer." }}</p>
         <p><strong>Fondement juridique de l'utilisation des données :</strong> {{ informations.bases|default:"Mission d'intérêt public : organisation des Olympiades de NSI, concours académique officiel." }}</p>
         <p>Pour toute question ou pour exercer vos droits sur les données qui vous concernent (accès, rectification, effacement, limitation, opposition et portabilité lorsqu'elle s'applique), écrivez à <strong>pierre.andrieu at ac-versailles.fr</strong>.</p>
         <p><strong>Délégué à la protection des données :</strong> {% if informations.dpd %}{{ informations.dpd }}{% else %}pour Versailles, le <a href="https://www.ac-versailles.fr/nous-contacter-121933/category/protection-des-donnees">service académique de protection des données</a> peut être contacté. Le périmètre institutionnel du concours reste à valider.{% endif %}</p>
