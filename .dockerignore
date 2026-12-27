@@ -14,3 +14,7 @@ donnees_epreuve_28.csv
 cache_django_charge/
 tests_charge/resultats/
 tests_charge/*.csv
+
+node_modules/
+**/node_modules/
+static/console_annale/pyodide/

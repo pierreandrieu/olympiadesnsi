@@ -101,6 +101,8 @@ def _donnees_exercice(exercice: Exercice, rendu: UserExercice) -> dict[str, obje
         "avec_jeu_de_test": exercice.avec_jeu_de_test,
         "reponse_jeu_de_test_enregistree": rendu.solution_instance_participant,
         "code_enregistre": rendu.code_participant,
+        "code_brouillon": rendu.code_brouillon,
+        "revision_brouillon": rendu.revision_brouillon,
         "code_a_soumettre": exercice.code_a_soumettre,
         "nb_soumissions_restantes": exercice.nombre_max_soumissions - rendu.nb_soumissions,
         "nb_max_soumissions": exercice.nombre_max_soumissions,

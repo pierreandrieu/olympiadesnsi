@@ -26,6 +26,7 @@ self.onmessage = async ({data}) => {
             __future__: Sk.python3,
             execLimit: 25000,
         });
+        if (data.diagnostic) self.postMessage({type: "demarre"});
         await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<stdin>", false, data.code, true));
         transmettre();
         self.postMessage({type: "termine"});

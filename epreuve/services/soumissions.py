@@ -23,6 +23,7 @@ def enregistrer_soumission(
     exercice_id: int,
     code_soumis: str,
     solution_instance: str,
+    revision_brouillon: int | None = None,
 ) -> dict[str, bool | int | str]:
     rendu = (
         UserExercice.objects.select_for_update(of=("self",))
@@ -44,9 +45,15 @@ def enregistrer_soumission(
     rendu.code_participant = code_soumis
     rendu.solution_instance_participant = solution_instance
     rendu.nb_soumissions += 1
-    rendu.save(
-        update_fields=["code_participant", "solution_instance_participant", "nb_soumissions"]
-    )
+    champs = ["code_participant", "solution_instance_participant", "nb_soumissions"]
+    # Ne pas supprimer le brouillon plus récent d'un autre onglet.
+    if revision_brouillon == rendu.revision_brouillon or (
+        rendu.code_brouillon is not None and rendu.code_brouillon == code_soumis
+    ):
+        rendu.code_brouillon = None
+        rendu.revision_brouillon += 1
+        champs += ["code_brouillon", "revision_brouillon"]
+    rendu.save(update_fields=champs)
 
     resultat = {
         "success": True,
@@ -54,6 +61,9 @@ def enregistrer_soumission(
         "code_enregistre": code_soumis,
         "reponse_jeu_de_test_enregistree": solution_instance,
     }
+    if revision_brouillon is not None:
+        resultat["revision_brouillon"] = rendu.revision_brouillon
+        resultat["code_brouillon"] = rendu.code_brouillon
     if exercice.avec_jeu_de_test:
         jeu = rendu.jeu_de_test
         resultat["reponse_valide"] = jeu is not None and est_valide_reponse_jeu_de_test(

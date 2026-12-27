@@ -1,8 +1,20 @@
-{% extends "olympiadesnsi/base_extranet.html" %}
-
-{% block content %}
-    <div class="erreur text-center">
-        <h2>Lien invalide ou expiré</h2>
-        <p>Le lien que vous avez suivi est invalide ou a expiré. Veuillez vérifier le lien et essayer de nouveau.</p>
-    </div>
-{% endblock %}
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lien invalide ou expiré — Olympiades NSI</title>
+    <link rel="stylesheet" href="{% static 'css/fiabilite.css' %}">
+    <link rel="stylesheet" href="{% static 'css/navigation.css' %}?v={{ STATIC_VERSION }}">
+</head>
+<body>
+{% include 'olympiadesnsi/navigation.html' %}
+<main><div class="panneau">
+    <p>Olympiades de NSI</p>
+    <h1>Lien invalide ou expiré</h1>
+    <p>Ce lien ne permet plus d'accéder à votre espace. Vos inscriptions sont conservées.</p>
+    <a class="bouton" href="{% url 'olympiades_demande_lien' %}">Demander un nouveau lien</a>
+    <a href="{% url 'olympiades_connexion_enseignant' %}">Me connecter avec mon compte</a>
+</div></main></body>
+</html>

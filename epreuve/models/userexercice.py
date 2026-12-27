@@ -9,6 +9,8 @@ class UserExercice(models.Model):
     jeu_de_test = models.ForeignKey(JeuDeTest, on_delete=models.SET_NULL, null=True, blank=True)
     solution_instance_participant = models.TextField(null=True)
     code_participant = models.TextField(null=True)
+    code_brouillon = models.TextField(null=True, blank=True, editable=False)
+    revision_brouillon = models.PositiveIntegerField(default=0, editable=False)
     nb_soumissions = models.IntegerField(default=0)
 
     class Meta:

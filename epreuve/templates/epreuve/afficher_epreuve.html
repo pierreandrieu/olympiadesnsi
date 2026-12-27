@@ -8,13 +8,14 @@
 </script>
 
     <script src="{% static 'js/charger_mathjax.js' %}?v={{ STATIC_VERSION }}"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.0/es5/tex-mml-chtml.js"
-            crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.3.1/highlight.min.js"></script>
+    <script src="{% static 'vendor/mathjax/es5/tex-mml-chtml.js' %}"></script>
+    <script src="{% static 'vendor/highlight/highlight.min.js' %}"></script>
 
 {% endblock %}
 
 {% block attributs_body %}
+    data-worker-python="{% static 'js/affichage_exercices/skulpt_worker.compat.js' %}?v={{ STATIC_VERSION }}"
+    data-url-brouillon="{{ url_brouillon }}"
     data-un-par-un="{{ epreuve.exercices_un_par_un|yesno:'true,false' }}"
     data-lecture-seule="{{ lecture_seule|yesno:'true,false' }}"
     {% if not lecture_seule and request.user.is_authenticated %}
@@ -26,7 +27,11 @@
 
 {% block content %}
         <div class="container mt-4">
-            <h1>{{ epreuve.nom }}</h1> <br/><br/>
+            <h1>{{ epreuve.nom }}</h1>
+            {% if not lecture_seule %}
+                <p><a href="{% url 'afficher_epreuve' epreuve.hashid %}?mode=simple">Problème d'affichage ? Passer au mode simplifié</a></p>
+                <noscript><p>Utilisez le mode simplifié si les exercices ne s'affichent pas.</p></noscript>
+            {% endif %}
 
             <div id="etat-exercices"></div>
 
@@ -56,11 +61,8 @@
 {% block scripts %}
     {{ exercices_donnees|json_script:"exercises-data" }}
     <script src="{% static 'js/affichage_exercices/chronometre.js' %}?v={{ STATIC_VERSION }}"></script>
-    <script type="module" src="{% static 'js/affichage_exercices/python.js' %}?v={{ STATIC_VERSION }}"></script>
-    <script type="module" src="{% static 'js/affichage_exercices/main.js' %}?v={{ STATIC_VERSION }}"></script>
-
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
-
+    <link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.css' %}">
+    <script src="{% static 'vendor/codemirror/codemirror.js' %}"></script>
+    <script src="{% static 'vendor/codemirror/python.js' %}"></script>
+    <script defer src="{% static 'js/affichage_exercices/main.compat.js' %}?v={{ STATIC_VERSION }}"></script>
 {% endblock %}

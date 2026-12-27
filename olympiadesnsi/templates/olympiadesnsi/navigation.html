@@ -1,0 +1,9 @@
+{% if role_navigation == "enseignant" %}
+    {% include 'olympiadesnsi/nav_enseignant.html' %}
+{% elif role_navigation == "organisateur" %}
+    {% include 'olympiadesnsi/nav_organisateur.html' %}
+{% elif role_navigation == "participant" %}
+    {% include 'olympiadesnsi/nav_participant.html' %}
+{% else %}
+    {% include 'olympiadesnsi/nav_extranet.html' %}
+{% endif %}

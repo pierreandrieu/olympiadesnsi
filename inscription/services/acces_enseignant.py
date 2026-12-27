@@ -2,7 +2,6 @@
 from dataclasses import dataclass
 from functools import wraps
 
-from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 
@@ -68,11 +67,9 @@ def acces_enseignant_requis(vue):
                 reponse = render(request, "inscription/olympiades_fermees.html")
             else:
                 reponse = redirect("olympiades_connexion_enseignant")
-        elif acces is None:
-            # Préserve le comportement historique pour les liens inconnus.
-            raise Http404
-        elif not acces.est_valide:
-            reponse = render(request, "inscription/erreur_lien_expire.html")
+        elif acces is None or not acces.est_valide:
+            # Même réponse pour un lien inconnu, utilisé ou expiré.
+            reponse = render(request, "inscription/erreur_lien_expire.html", status=404)
         else:
             request.acces_enseignant = acces
             reponse = vue(request, token, *args, **kwargs)

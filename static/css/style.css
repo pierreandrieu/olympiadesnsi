@@ -592,3 +592,12 @@ div#exercice-container div.exercice-row:last-child .move-down {
 .toggle-element {
     display: none;
 }
+
+
+/* Limiter la place des longues données sans en supprimer une partie. */
+.jeu-de-test-instance {
+    max-height: 12rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+}

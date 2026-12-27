@@ -8,6 +8,7 @@
 
         <form method="post" id="inscriptionForm">
             {% csrf_token %}
+            <p class="small"><a href="{% url 'donnees_personnelles' %}">Comment vos données sont utilisées</a></p>
             <input type="hidden" id="id_epreuve_id" name="epreuve_id" value="">
             <div class="col-md-6 mb-3">
                 <div class="form-group">
@@ -58,7 +59,6 @@
     </div>
 {% endblock %}
 {% block scripts %}
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
     <script src="{% static 'js/demande_inscription.js' %}?v={{ STATIC_VERSION }}"></script>
 
 {% endblock %}

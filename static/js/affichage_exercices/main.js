@@ -5,7 +5,9 @@ import {
     initIndicateursEtats
 } from "./indicateur_etat.js";
 
+window.olympiadesInterfaceChargee = true;
 document.addEventListener('DOMContentLoaded', () => {
+    if (!document.getElementById('exercises-data')) return;
     const lectureSeule = document.body.dataset.lectureSeule === 'true';
     const exercices = JSON.parse(document.getElementById('exercises-data').textContent);
     const container = document.getElementById('exercice-container');
@@ -70,6 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Pour le code highlight
 document.addEventListener('DOMContentLoaded', (event) => {
+    if (!window.hljs) return;
     document.querySelectorAll('pre code').forEach((block) => {
         hljs.highlightElement(block);
     });

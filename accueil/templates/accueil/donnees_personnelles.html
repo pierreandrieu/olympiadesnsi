@@ -1,0 +1,69 @@
+{% extends 'olympiadesnsi/base_extranet.html' %}
+{% load static %}
+{% block prescripts %}
+    <link rel="stylesheet" href="{% static 'css/accueil.css' %}?v={{ STATIC_VERSION }}">
+{% endblock %}
+{% block content %}
+<main class="container page-information pb-5">
+    <a href="{% url 'home' %}">Retour à l'accueil</a>
+    <h1>Gestion des données</h1>
+    <p class="intro">La plateforme utilise les informations nécessaires à l'inscription, au déroulement et à la correction des Olympiades de NSI.</p>
+    {% if not notice_complete %}
+        <p class="border rounded p-3 bg-white">Notice d'information provisoire : les modalités présentées sont susceptibles d'être modifiées d'ici la mi-janvier 2027.</p>
+    {% endif %}
+    {% if informations.date %}<p class="small text-muted">Mise à jour : {{ informations.date }}</p>{% endif %}
+
+    <section>
+        <h2>Élèves et équipes</h2>
+        <p><strong>Aucune donnée nominative d'élève n'est demandée :</strong> ni nom, ni prénom, ni adresse électronique. La plateforme génère des identifiants pour les participants. Elle ne contient pas de liste associant ces identifiants aux noms des élèves. Il appartient aux enseignants de tenir, de leur côté, cette correspondance. Les identifiants et les travaux restent des données pseudonymisées.</p>
+        <p>Pour permettre la participation au concours, sont enregistrés les identifiants et les données de connexion, les numéros d'anonymat, le début de l'épreuve, la progression, les jeux de test attribués, les programmes et les réponses transmis. Une sauvegarde du code avant exécution permet de reprendre le travail en cas d'interruption ; elle est distincte du rendu officiel.</p>
+        <p>Les élèves ne doivent pas inscrire de données nominatives dans leur code ou leurs réponses. <strong>Aucun travail d'élève n'est rendu public par la plateforme.</strong></p>
+    </section>
+
+    <section>
+        <h2>Enseignants qui inscrivent des élèves</h2>
+        <p>Les seules informations nominatives demandées pour l'inscription sont le nom, le prénom et l'adresse électronique académique de l'enseignant. Les informations publiques du lycée (code UAI, nom, commune, adresse électronique institutionnelle) complètent l'inscription, avec le nombre d'élèves et d'équipes.</p>
+        <p>La création d'un compte enseignant est facultative : il reste possible d'accéder au portail par un lien personnel reçu par courriel.</p>
+        <p>Le portail permet aux enseignants de consulter leurs inscriptions, de suivre les connexions et la progression de leurs équipes et de gérer leurs identifiants. Il leur permet aussi d'associer les identifiants de l'épreuve écrite et de l'épreuve pratique, afin de faciliter le rapprochement des résultats par le jury.</p>
+        <p>Le tableau de suivi enseignant ne donne pas accès aux programmes ni aux réponses des élèves.</p>
+    </section>
+
+    <section>
+        <h2>Jury et organisateurs</h2>
+        <p>Les organisateurs et membres du jury disposent de comptes individuels et d'habilitations pour gérer les épreuves et consulter les informations et travaux nécessaires à la correction, selon leurs droits. Les données de leurs comptes servent à gérer et sécuriser ces accès.</p>
+    </section>
+
+    <section>
+        <h2>Hébergement et sécurité</h2>
+        <p>{{ informations.hebergement|default:"La plateforme est hébergée sur un serveur privé virtuel OVHcloud, à Gravelines (France). La base de données PostgreSQL est hébergée localement, sur ce même VPS." }}</p>
+        <p>{{ informations.prestataires|default:"Les courriels nécessaires aux inscriptions et à la gestion des accès sont acheminés par les messageries académiques. Aucun autre prestataire applicatif n'est utilisé." }}</p>
+        <p>Python s'exécute directement dans le navigateur. Les sauvegardes de brouillons et les soumissions transmettent le code au serveur. Les mots de passe choisis sont enregistrés sous forme d'empreintes et non en clair.</p>
+        {% if sauvegardes_actives %}
+            <p>La base de données fait l'objet de sauvegardes quotidiennes sur le VPS, avec une conservation glissante de 31 jours. Des sauvegardes horaires sont prévues pendant les journées du concours.</p>
+        {% else %}
+            <p>Une sauvegarde quotidienne de la base de données sur le VPS, avec une conservation glissante de 31 jours, est prévue, ainsi que des sauvegardes horaires pendant les journées du concours.</p>
+        {% endif %}
+        <p>La plateforme utilise des cookies techniques pour maintenir la connexion et sécuriser les formulaires. Des journaux techniques et des informations de connexion, dont les adresses IP, peuvent être utilisés pour la sécurité et le diagnostic des incidents. Le site ne prévoit ni publicité ni suivi d'audience.</p>
+    </section>
+
+    <section>
+        <h2>Conservation des données</h2>
+        {% if informations.conservation %}
+            <p>{{ informations.conservation }}</p>
+        {% else %}
+            <p>Il est prévu de conserver les informations des enseignants tant qu'elles sont utiles à la gestion de leurs inscriptions et de leur compte, notamment pour faciliter les inscriptions aux éditions suivantes. Les comptes inactifs et les anciennes inscriptions devront être réexaminés périodiquement.</p>
+            <p>Les durées de conservation des travaux, résultats et données techniques restent à préciser. Il est proposé de pouvoir demander la suppression des données liées à une participation à partir de six mois après la passation de l'épreuve, par simple courriel, sous réserve des règles de conservation applicables. Les droits relatifs aux données personnelles peuvent être exercés sans attendre ce délai.</p>
+        {% endif %}
+    </section>
+
+    <section>
+        <h2>Responsabilité et contact</h2>
+        <p><strong>Responsable opérationnel de la gestion des données : Pierre Andrieu.</strong> Il assure seul, à ce jour, l’administration technique de la plateforme et de sa base de données.</p>
+        <p><strong>Responsable du traitement :</strong> {{ informations.responsable|default:"À confirmer avec les responsables académiques." }}</p>
+        <p><strong>Fondement juridique de l'utilisation des données :</strong> {{ informations.bases|default:"Mission d'intérêt public : organisation des Olympiades de NSI, concours académique officiel." }}</p>
+        <p>Pour toute question ou pour exercer vos droits sur les données qui vous concernent (accès, rectification, effacement, limitation, opposition et portabilité lorsqu'elle s'applique), écrivez à <strong>pierre.andrieu at ac-versailles.fr</strong>.</p>
+        <p><strong>Délégué à la protection des données :</strong> {% if informations.dpd %}{{ informations.dpd }}{% else %}pour Versailles, le <a href="https://www.ac-versailles.fr/nous-contacter-121933/category/protection-des-donnees">service académique de protection des données</a> peut être contacté. Le périmètre institutionnel du concours reste à valider.{% endif %}</p>
+        <p>Vous pouvez également adresser une réclamation à la <a href="https://www.cnil.fr/">CNIL</a>.</p>
+    </section>
+</main>
+{% endblock %}

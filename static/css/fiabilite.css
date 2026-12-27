@@ -1,0 +1,38 @@
+/* Pages essentielles utilisables sans bibliothèque externe. */
+body { margin: 0; background: #f5f7fa; color: #172f49; font: 16px/1.6 system-ui, Arial, sans-serif; }
+main { max-width: 62rem; margin: 2rem auto; padding: 0 1.25rem; }
+h1 { line-height: 1.2; font-size: 2rem; }
+a { color: #205b9d; }
+.panneau { background: white; border: 1px solid #d5dee9; border-radius: 8px; padding: 1.5rem; margin: 1rem 0; }
+button, .bouton { display: inline-block; padding: .55rem .9rem; border-radius: 5px; background: #215b99; color: white; border: 1px solid #215b99; font: inherit; text-decoration: none; cursor: pointer; margin: .25rem .25rem .25rem 0; }
+button:disabled { opacity: .5; cursor: default; }
+textarea { display: block; box-sizing: border-box; width: 100%; margin: .3rem 0 .8rem; font: 1rem/1.5 monospace; padding: .5rem; }
+pre { overflow: auto; white-space: pre-wrap; background: #eef2f6; padding: .75rem; }
+table { width: 100%; border-collapse: collapse; }
+td, th { text-align: left; padding: .6rem; border-bottom: 1px solid #d5dee9; }
+.ok { color: #14643c; } .attention { color: #895600; } .echec { color: #a4262c; }
+[hidden] { display: none !important; }
+
+/* Diagnostic sobre, indépendant de Bootstrap et lisible sur les petits écrans. */
+.diagnostic-nsi main { max-width: 62rem; }
+.diagnostic-nsi h1 { margin: .65rem 0 .4rem; color: #142b49; }
+.diagnostic-nsi .intro { margin: 0 0 1.3rem; color: #475569; }
+.diagnostic-nsi .diagnostic-resultats { padding: 1.15rem 1.35rem; }
+.diagnostic-nsi #bilan { font-weight: 700; margin: 0 0 .6rem; padding: .6rem 0; }
+.diagnostic-nsi .table-defilante { overflow-x: auto; }
+.diagnostic-nsi table { font-size: .94rem; min-width: 34rem; line-height: 1.45; }
+.diagnostic-nsi th { color: #142b49; background: #eaf1f9; }
+.diagnostic-nsi td, .diagnostic-nsi th { padding: .55rem .65rem; vertical-align: top; }
+.diagnostic-nsi td:first-child { width: 25%; font-weight: 600; }
+.diagnostic-nsi td:nth-child(2) { width: 20%; font-weight: 600; }
+.diagnostic-nsi td:last-child { color: #475569; }
+.diagnostic-visuel { display: flex; flex-wrap: wrap; margin-top: 1.1rem; }
+.diagnostic-visuel > div { flex: 1 1 20rem; min-width: 0; padding: .2rem .7rem .2rem 0; }
+.diagnostic-nsi h2 { font-size: 1.15rem; color: #142b49; margin: .4rem 0; }
+.diagnostic-visuel p, .diagnostic-suite p { margin: .3rem 0 .65rem; }
+.diagnostic-copie { display: flex; flex-wrap: wrap; align-items: center; }
+.diagnostic-copie button { font-size: .9rem; padding: .22rem .65rem; margin-right: .4rem; background: white; color: #215b99; }
+.diagnostic-copie input { font: inherit; max-width: 100%; min-width: 0; padding: .22rem .4rem; border: 1px solid #b9c9da; border-radius: 4px; }
+.diagnostic-nsi #probe-math { text-align: center; margin: .75rem 0; }
+.diagnostic-suite { margin-top: 1.4rem; }
+.mode-simple .jeu-test-defilant { max-height: 12rem; overflow: auto; overflow-wrap: break-word; }

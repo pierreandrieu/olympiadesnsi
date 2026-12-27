@@ -1,0 +1,46 @@
+{% extends 'olympiadesnsi/base_extranet.html' %}
+{% load static %}
+{% block prescripts %}
+    <link rel="stylesheet" href="{% static 'css/accueil.css' %}?v={{ STATIC_VERSION }}">
+{% endblock %}
+{% block content %}
+<main class="container page-information pb-5">
+    <a href="{% url 'home' %}">Retour à l'accueil</a>
+    <h1>Les nouveautés de l'édition 2027</h1>
+    <p class="intro">La plateforme évolue pour faciliter la préparation des Olympiades et le déroulement du concours.</p>
+    <section>
+        <h2>Pour les élèves</h2>
+        <ul>
+            <li>Le sujet de 2025 est accessible librement, sans compte, pour découvrir les exercices.</li>
+            <li>Les énoncés sont plus lisibles : tableaux, exemples et extraits de code bénéficient d'une présentation harmonisée.</li>
+            <li>La console Python propose une sauvegarde automatique du code avant l'exécution, des messages d'erreur plus utiles et un bouton pour arrêter un programme qui ne se termine pas.</li>
+            <li>Un mode simplifié permet de continuer à travailler si l'affichage habituel pose problème.</li>
+        </ul>
+        <a href="{% url 'annale_2025' %}">Découvrir le sujet 2025</a>
+    </section>
+    <section>
+        <h2>Pour les enseignants</h2>
+        <ul>
+            <li>Un compte avec adresse académique et mot de passe est désormais possible ; l'accès par lien reçu par courriel reste disponible.</li>
+            <li>Le portail sépare plus clairement les inscriptions au concours et les comptes d'entraînement.</li>
+            <li>Un tableau de suivi permet de connaître les connexions, l'avancement des équipes et les jeux de test réussis lorsque ce retour est prévu, sans accès aux copies.</li>
+            <li>En cas de mot de passe oublié, les enseignants peuvent réinitialiser l'accès d'une équipe qu'ils ont inscrite.</li>
+            <li>L'association des identifiants des épreuves écrite et pratique est plus facile à retrouver et à vérifier.</li>
+        </ul>
+        <a href="{% url 'olympiades_connexion_enseignant' %}">Accéder à l'espace enseignant</a>
+    </section>
+    <section>
+        <h2>Pour le jury</h2>
+        <ul>
+            <li>Un éditeur de texte facilite la rédaction des exercices et l'harmonisation de leur mise en forme.</li>
+            <li>Les paramètres et la gestion des épreuves et des groupes sont mieux organisés.</li>
+            <li>Les indicateurs de réussite des jeux de test sont proposés par défaut lors de la rédaction d'un exercice avec jeu de test.</li>
+        </ul>
+    </section>
+    <section>
+        <h2>Préparer le matériel du concours</h2>
+        <p>Une page permet de vérifier rapidement le fonctionnement de la plateforme sur les ordinateurs du lycée. Les messages d'erreur du site indiquent plus clairement comment poursuivre.</p>
+        <a href="{% url 'diagnostic_client' %}">Vérifier un poste informatique</a>
+    </section>
+</main>
+{% endblock %}

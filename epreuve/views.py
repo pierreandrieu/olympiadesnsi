@@ -10,6 +10,9 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, HttpResponseRedirect, HttpRequest, HttpResponse
 from django.utils.text import slugify
 from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
+from epreuve.services.brouillons import BrouillonConcurrent, enregistrer_brouillon
 from django_ratelimit.decorators import ratelimit
 from django.contrib import messages
 from django.urls import reverse
@@ -43,9 +46,16 @@ def soumettre(request: HttpRequest, epreuve_id: int) -> HttpResponse:
     if request.method != "POST":
         return JsonResponse({"success": False, "error": "Non autorisé"}, status=405)
 
+    mode_simple = request.POST.get("mode") == "simple"
+
+    def erreur(message, statut):
+        if mode_simple:
+            return render(request, "olympiadesnsi/erreur.html", {"message": message}, status=statut)
+        return JsonResponse({"success": False, "error": message}, status=statut)
+
     try:
-        donnees = json.loads(request.body)
-        if not isinstance(donnees, dict):
+        donnees = request.POST if mode_simple else json.loads(request.body)
+        if not mode_simple and not isinstance(donnees, dict):
             raise ValueError
         exercice_id = donnees.get("exercice_id")
         if type(exercice_id) not in (int, str):
@@ -53,10 +63,15 @@ def soumettre(request: HttpRequest, epreuve_id: int) -> HttpResponse:
         exercice_id = int(exercice_id)
         code_soumis = donnees.get("code_soumis", "")
         solution_instance = donnees.get("solution_instance", "")
+        revision = donnees.get("revision_brouillon")
+        if revision is not None:
+            if type(revision) not in (int, str) or int(revision) < 0:
+                raise ValueError
+            revision = int(revision)
         if exercice_id <= 0 or not isinstance(code_soumis, str) or not isinstance(solution_instance, str):
             raise ValueError
     except ValueError:
-        return JsonResponse({"success": False, "error": "Données invalides"}, status=400)
+        return erreur("Données invalides", 400)
 
     code_soumis = code_soumis.replace("\u00A0", " ").replace("\u200B", "").replace("\t", "    ")
     if len(code_soumis) > MAX_CODE_LENGTH or len(solution_instance) > MAX_REPONSE_LENGTH:
@@ -67,17 +82,46 @@ def soumettre(request: HttpRequest, epreuve_id: int) -> HttpResponse:
 
     epreuve = request.epreuve
     try:
-        resultat = enregistrer_soumission(epreuve, request.user, exercice_id, code_soumis, solution_instance)
+        resultat = enregistrer_soumission(epreuve, request.user, exercice_id, code_soumis, solution_instance, revision)
     except UserExercice.DoesNotExist:
-        return JsonResponse({"success": False, "error": "Exercice introuvable"}, status=404)
+        return erreur("Exercice introuvable", 404)
     except SoumissionHorsDelai:
         return redirect("afficher_epreuve", hash_epreuve_id=epreuve.hashid)
     except LimiteSoumissionsAtteinte:
-        return JsonResponse(
-            {"success": False, "error": "Nombre maximum de soumissions atteint"}, status=403,
-        )
+        return erreur("Nombre maximum de soumissions atteint", 403)
 
+    if mode_simple:
+        messages.success(request, "Soumission enregistrée.")
+        return redirect(reverse("afficher_epreuve", args=[epreuve.hashid]) + "?mode=simple#exercice-" + str(exercice_id))
     return JsonResponse(resultat)
+
+
+@never_cache
+@require_POST
+@csrf_protect
+@login_required
+@decorators.participant_inscrit_a_epreuve_required
+@ratelimit(key="user", rate="120/m", block=True)
+def sauvegarder_brouillon(request, epreuve_id):
+    try:
+        donnees = json.loads(request.body)
+        identifiant, code, revision = donnees["exercice_id"], donnees["code"], donnees["revision"]
+        if (type(identifiant) is not int or not 0 < identifiant < 2**63
+                or type(revision) is not int or not 0 <= revision < 2**31
+                or not isinstance(code, str) or "\x00" in code):
+            raise ValueError
+        code.encode("utf-8")
+    except (ValueError, KeyError, TypeError):
+        return JsonResponse({"success": False}, status=400)
+    if len(code) > MAX_CODE_LENGTH:
+        return JsonResponse({"success": False}, status=413)
+    try:
+        revision = enregistrer_brouillon(request.epreuve, request.user, identifiant, code, revision)
+    except UserExercice.DoesNotExist:
+        return JsonResponse({"success": False}, status=404)
+    except (BrouillonConcurrent, SoumissionHorsDelai):
+        return JsonResponse({"success": False}, status=409)
+    return JsonResponse({"success": True, "revision": revision})
 
 
 @login_required
@@ -125,6 +169,7 @@ def detail_epreuve(request: HttpRequest, epreuve_id: int) -> HttpResponse:
     })
 
 
+@never_cache
 @login_required
 @decorators.participant_inscrit_a_epreuve_required
 def afficher_epreuve(request: HttpRequest, epreuve_id: int) -> HttpResponse:
@@ -140,8 +185,10 @@ def afficher_epreuve(request: HttpRequest, epreuve_id: int) -> HttpResponse:
         return render(request, "epreuve/erreurs/temps_ecoule.html")
 
     exercices = preparer_exercices_participant(epreuve, request.user)
-    return render(request, "epreuve/afficher_epreuve.html", {
+    modele = "epreuve/afficher_simple.html" if request.GET.get("mode") == "simple" else "epreuve/afficher_epreuve.html"
+    return render(request, modele, {
         "epreuve": epreuve,
+        "url_brouillon": reverse("sauvegarder_brouillon", args=[epreuve.hashid]),
         "exercices_json": json.dumps(exercices),
         "exercices_donnees": exercices,
         "temps_restant": temps_restant,

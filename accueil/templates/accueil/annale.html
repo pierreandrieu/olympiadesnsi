@@ -3,7 +3,7 @@
 {% block prescripts %}
     <link rel="stylesheet" href="{% static 'css/enonces.css' %}?v={{ STATIC_VERSION }}">
     <script src="{% static 'js/charger_mathjax.js' %}?v={{ STATIC_VERSION }}"></script>
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.0/es5/tex-mml-chtml.js" crossorigin="anonymous"></script>
+    <script defer src="{% static 'vendor/mathjax/es5/tex-mml-chtml.js' %}"></script>
     <link rel="stylesheet" href="{% static 'css/accueil.css' %}?v={{ STATIC_VERSION }}">
 {% endblock %}
 {% block content %}
@@ -14,14 +14,6 @@
     <p>Les énoncés sont accessibles sans compte. Cette version ne permet pas de soumettre de réponses.</p>
     {% if jeux_publics %}
         <p>Pour les exercices qui nécessitent un jeu de test, une instance de l'édition 2025 est proposée. Les réponses ne sont pas publiées.</p>
-    {% endif %}
-    {% if console_annale_url %}
-        <details class="my-4" data-console-annale="{{ console_annale_url }}">
-            <summary>Tester du Python (console expérimentale)</summary>
-            <p class="small mt-2">Console libre, sans enregistrement ni correction automatique.</p>
-            <div data-console-emplacement></div>
-        </details>
-        <script defer src="{% static 'js/console_annale.js' %}?v={{ STATIC_VERSION }}"></script>
     {% endif %}
     {% for exercice in exercices %}
         <article class="card my-4">
@@ -35,7 +27,7 @@
                             <h3 class="h6 mb-0">Jeu de test</h3>
                             <button type="button" class="btn btn-sm btn-outline-secondary" data-copier-jeu>Copier</button>
                         </div>
-                        <pre class="mb-0"><code data-jeu-public>{{ exercice.jeu_public|force_escape }}</code></pre>
+                        <pre class="mb-0" tabindex="0" aria-label="Jeu de test, zone défilante"><code data-jeu-public>{{ exercice.jeu_public|force_escape }}</code></pre>
                         <span class="small" role="status" data-copie-etat></span>
                     </section>
                 {% endif %}

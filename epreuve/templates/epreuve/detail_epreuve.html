@@ -32,48 +32,34 @@
             </div>
         {% endif %}
 
-        <div class="alert alert-warning mt-3">
-            <strong>Conseil :</strong> pensez à sauvegarder régulièrement votre code, surtout avant de l’exécuter.
-            En cas de problème (boucle infinie, rechargement de la page…), vous pourrez reprendre votre
-            travail tel qu'il était au moment de la dernière sauvegarde.
-        </div>
+        <section class="border rounded bg-white p-3 mb-3">
+            <h2 class="h5">Pendant l'épreuve</h2>
+            <ul class="mb-0">
+                <li>Pour les exercices Python, cliquez sur <strong>Exécuter Python</strong> pour essayer votre programme. Votre code est alors sauvegardé automatiquement lorsque la connexion le permet.</li>
+                <li>Si le programme tourne sans s'arrêter, cliquez sur <strong>Interrompre</strong>.</li>
+                <li>Lorsque votre résultat vous paraît correct, cliquez sur <strong>Tester ma réponse</strong> (ou <strong>Valider ma réponse</strong> si aucun jeu de test n'est prévu). C'est cette action qui enregistre officiellement votre travail.</li>
+                <li>En cas de problème d'affichage, le lien <strong>Mode simplifié</strong> est accessible pendant l'épreuve.</li>
+            </ul>
+        </section>
 
         {% if indication_utilisateurs_retour > 0 %}
-            <div class="alert alert-info shadow-sm border rounded p-3">
-                <p>
-                    <strong>🔎 Pour {{ indication_utilisateurs_retour }} exercice(s), vous avez un retour en
-                        direct</strong>
-                    sur la réponse au jeu de test que vous enregistrez.
-                </p>
-
-                <p class="mt-2">
-                    <strong>Important :</strong> pour ces exercices, la réponse vérifiée correspond à la
-                    <strong>sortie console</strong> de votre programme.
-                    Votre code Python doit donc obligatoirement se terminer par un
-                    <code>print(...)</code> affichant le résultat à tester.
-                </p>
-
-                <ul class="list-unstyled">
-                    <li>
-                        <i class="indic-exo-valide fa-regular fa-circle-check fa-lg" style="color:green;"></i>
-                        <strong> Réponse correcte avec code enregistré :</strong> votre réponse au jeu de test est valide
-                        et un code a bien été enregistré.
-                    </li>
-                    <li>
-                        <i class="indic-exo-invalide fa-regular fa-circle-xmark fa-lg" style="color:red;"></i>
-                        <strong> Réponse incorrecte :</strong> votre code n’a pas produit la bonne réponse.
-                    </li>
-                    <li>
-                        <i class="indic-exo-non-soumis fa-regular fa-circle-question fa-lg" style="color:gray;"></i>
-                        <strong> Exercice non soumis ou absence de vérification:</strong> Soit aucune réponse n’a été enregistrée, soit aucune vérification n'est prévue pour cet exercice.
-                    </li>
+            <section class="border rounded bg-white p-3 mb-3">
+                <h2 class="h5">Retour sur les réponses</h2>
+                <p>Pour {{ indication_utilisateurs_retour }} exercice{{ indication_utilisateurs_retour|pluralize }}, vous pouvez savoir immédiatement si votre réponse au jeu de test est celle attendue.</p>
+                <p>Pour les exercices Python, affichez uniquement le résultat demandé avec <code>print(...)</code> avant de tester votre réponse.</p>
+                <ul class="list-unstyled mb-2">
+                    <li><i class="indic-exo-valide fa-regular fa-circle-check fa-lg" aria-hidden="true"></i> <strong>Jeu de test réussi :</strong> le résultat attendu a été obtenu et le code demandé est présent.</li>
+                    <li><i class="indic-exo-invalide fa-regular fa-circle-xmark fa-lg" aria-hidden="true"></i> <strong>Jeu de test non réussi :</strong> le résultat transmis diffère du résultat attendu.</li>
+                    <li><i class="indic-exo-code-manquant fa-regular fa-pencil fa-lg" aria-hidden="true"></i> <strong>Code manquant :</strong> le résultat est correct, mais le code demandé n'a pas été transmis.</li>
+                    <li><i class="indic-exo-non-soumis fa-regular fa-circle-question fa-lg" aria-hidden="true"></i> <strong>Pas de retour :</strong> aucune réponse transmise ou aucune vérification automatique prévue.</li>
                 </ul>
-            </div>
+                <p class="mb-0">Réussir un jeu de test ne garantit pas la correction du programme. Le jury évalue les solutions du concours.</p>
+            </section>
         {% endif %}
 
         {% if "olympiades" in epreuve.nom|lower %}
             <div class="alert alert-warning mt-3" role="alert">
-                ⚠️ <strong>Attention :</strong> pour l'épreuve des Olympiades de NSI, l'utilisation d'une intelligence
+                <strong>Attention :</strong> pour l'épreuve des Olympiades de NSI, l'utilisation d'une intelligence
                 artificielle est strictement interdite.
             </div>
         {% endif %}

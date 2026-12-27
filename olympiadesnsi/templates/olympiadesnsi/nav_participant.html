@@ -1,27 +1,12 @@
-<nav class="navbar navbar-expand-lg navbar-light bg-light">
-    <div class="container-fluid">
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
-                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-        <ul class="navbar-nav ml-auto">
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url 'home' %}">Accueil</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url 'espace_participant' %}">Mon espace</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url 'gestion_compte_participant' %}">Mon compte</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url 'about' %}">À propos</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url 'logout' %}">Déconnexion</a>
-                </li>
-            </ul>
-        </div>
+<nav class="navigation-nsi" aria-label="Navigation principale">
+    <div class="container navigation-nsi-interieur">
+        <a class="navigation-nsi-marque" href="{% url 'home' %}">Olympiades <strong>NSI</strong></a>
+        <ul class="navigation-nsi-liens">
+            <li><a href="{% url 'espace_participant' %}"{% if request.resolver_match.url_name == "espace_participant" %} aria-current="page"{% endif %}>Mon espace</a></li>
+            <li><a href="{% url 'gestion_compte_participant' %}"{% if request.resolver_match.url_name == "gestion_compte_participant" %} aria-current="page"{% endif %}>Mon compte</a></li>
+            <li><a href="{% url 'about' %}"{% if request.resolver_match.url_name == "about" %} aria-current="page"{% endif %}>À propos</a></li>
+            <li><a href="{% url 'logout' %}"{% if request.resolver_match.url_name == "logout" %} aria-current="page"{% endif %}>Déconnexion</a></li>
+            <li><a href="{% url 'donnees_personnelles' %}"{% if request.resolver_match.url_name == "donnees_personnelles" %} aria-current="page"{% endif %}>Gestion des données</a></li>
+        </ul>
     </div>
 </nav>

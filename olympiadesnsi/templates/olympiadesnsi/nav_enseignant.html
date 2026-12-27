@@ -1,0 +1,15 @@
+<nav class="navigation-nsi" aria-label="Navigation principale">
+    <div class="container navigation-nsi-interieur">
+        <a class="navigation-nsi-marque" href="{% url 'home' %}">Olympiades <strong>NSI</strong></a>
+        <ul class="navigation-nsi-liens">
+            <li><a href="{% url 'olympiades_portail' token=token_navigation %}">Mon espace</a></li>
+            <li><a href="{% url 'olympiades_guide_portail' token=token_navigation %}">Guide</a></li>
+            <li><a href="{% url 'diagnostic_client' %}"{% if token_navigation != "compte" %} target="_blank" rel="noopener noreferrer"{% endif %}>Diagnostic</a></li>
+            <li><a href="{% url 'about' %}"{% if token_navigation != "compte" %} target="_blank" rel="noopener noreferrer"{% endif %}>À propos</a></li>
+            <li><a href="{% url 'donnees_personnelles' %}"{% if token_navigation != "compte" %} target="_blank" rel="noopener noreferrer"{% endif %}>Gestion des données</a></li>
+            {% if token_navigation == "compte" %}
+                <li><form method="post" action="{% url 'olympiades_deconnexion_enseignant' %}">{% csrf_token %}<button type="submit">Déconnexion</button></form></li>
+            {% endif %}
+        </ul>
+    </div>
+</nav>

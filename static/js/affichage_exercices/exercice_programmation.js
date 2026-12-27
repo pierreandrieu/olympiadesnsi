@@ -4,6 +4,7 @@ import {getCookie} from "./cookies.js";
 import {mettreAJourIndicateurs} from "./indicateur_etat.js";
 import {ajouterTesteurPython} from './python.js';
 import {brouillonPourExercice} from './brouillon_python.js';
+import {synchroniserBrouillon} from './brouillon_serveur.js';
 
 /**
  * Crée dynamiquement les éléments d'un exercice et les insère dans le conteneur fourni.
@@ -50,7 +51,7 @@ export function creerElementsExercice(exercice, container, lectureSeule = false)
 
         copyButton.addEventListener('click', function () {
             const textToCopy = exercice.enonce_code.replace(/\n\n/g, '\n');
-            navigator.clipboard.writeText(textToCopy).then(() => {
+            Promise.resolve().then(() => navigator.clipboard.writeText(textToCopy)).then(() => {
                 copyButton.textContent = 'Copié!';
                 setTimeout(() => copyButton.textContent = 'Copier', 2000);
             }).catch(err => {
@@ -76,7 +77,7 @@ export function creerElementsExercice(exercice, container, lectureSeule = false)
         jeuDeTestContainer.appendChild(copyButton);
 
         copyButton.addEventListener('click', function () {
-            navigator.clipboard.writeText(exercice.instance_de_test).then(() => {
+            Promise.resolve().then(() => navigator.clipboard.writeText(exercice.instance_de_test)).then(() => {
                 copyButton.textContent = 'Copié!';
                 setTimeout(() => copyButton.textContent = 'Copier le jeu de test', 2000);
             }).catch(err => {
@@ -86,6 +87,8 @@ export function creerElementsExercice(exercice, container, lectureSeule = false)
 
         const jeuDeTestInstance = document.createElement('pre');
         jeuDeTestInstance.className = 'jeu-de-test-instance pre-scrollable';
+        jeuDeTestInstance.tabIndex = 0;
+        jeuDeTestInstance.setAttribute('aria-label', 'Jeu de test, zone défilante');
         jeuDeTestInstance.textContent = exercice.instance_de_test;
         jeuDeTestContainer.appendChild(jeuDeTestInstance);
 
@@ -141,10 +144,12 @@ export function creerElementsExercice(exercice, container, lectureSeule = false)
         const consoleWrapper = document.createElement('div');
         consoleWrapper.id = `console-python-${exercice.id}`;
         container.appendChild(consoleWrapper);
-        ajouterTesteurPython(consoleWrapper, exercice.code_enregistre || "",
-            exercice.reponse_jeu_de_test_enregistree || "",
+        const code = exercice.code_brouillon ?? exercice.code_enregistre ?? "";
+        ajouterTesteurPython(consoleWrapper, code,
+            code === (exercice.code_enregistre || "") ? (exercice.reponse_jeu_de_test_enregistree || "") : "",
             lectureSeule ? null : brouillonPourExercice(exercice.id),
-            () => exercice.code_enregistre || "");
+            () => exercice.code_brouillon ?? exercice.code_enregistre ?? "",
+            lectureSeule ? null : code => synchroniserBrouillon(exercice, code));
 
         // Centrage du titre et du bouton sera géré dans `ajouterTesteurPython`
     }
@@ -177,7 +182,7 @@ export function creerElementsExercice(exercice, container, lectureSeule = false)
         container.appendChild(codeContainer);
     }
 
-    // Suppression de l'ancien bloc "soumissions restantes"
+    // Le bouton valide une tentative officielle, distincte de l'exécution Python.
     // Création du bouton avec le compteur intégré
     if (exercice.nb_soumissions_restantes > 0) {
         const btnContainer = document.createElement('div');
@@ -185,7 +190,7 @@ export function creerElementsExercice(exercice, container, lectureSeule = false)
         const btn = document.createElement('button');
         btn.id = `btn-submit-participant-${exercice.id}`;
         btn.className = 'btn nav-btn';
-        btn.textContent = `Sauvegarder et tester mes réponses (${exercice.nb_soumissions_restantes} restants)`;
+        btn.textContent = libelleSoumission(exercice);
 
         if (lectureSeule) {
             btn.disabled = true;
@@ -201,6 +206,12 @@ export function creerElementsExercice(exercice, container, lectureSeule = false)
     }
 }
 
+
+function libelleSoumission(exercice) {
+    const action = exercice.avec_jeu_de_test ? "Tester ma réponse" : "Valider ma réponse";
+    const nombre = exercice.nb_soumissions_restantes;
+    return `${action} (${nombre} tentative${nombre === 1 ? "" : "s"})`;
+}
 
 function soumettreReponse(exercice) {
     const urlSoumission = document.getElementById('url-soumission').textContent;
@@ -221,7 +232,8 @@ function soumettreReponse(exercice) {
     const data = {
         exercice_id: exerciseId,
         code_soumis: codeSubmission,
-        solution_instance: instanceResponse
+        solution_instance: instanceResponse,
+        revision_brouillon: exercice.revision_brouillon ?? 0
     };
 
     desactiveBoutonSoumission(exerciseId);
@@ -248,10 +260,19 @@ function soumettreReponse(exercice) {
             const rawText = await response.text();
             try {
                 const data = JSON.parse(rawText);
+                if (!response.ok || data.success !== true) {
+                    alert(data.error || "La soumission n'a pas été enregistrée.");
+                    return;
+                }
                 exercice.nb_soumissions_restantes = data.nb_soumissions_restantes;
+                if (typeof data.revision_brouillon === "number" &&
+                    data.revision_brouillon >= (exercice.revision_brouillon ?? 0)) {
+                    exercice.revision_brouillon = data.revision_brouillon;
+                    exercice.code_brouillon = data.code_brouillon;
+                }
                 const btn = document.getElementById(`btn-submit-participant-${exerciseId}`);
                 if (btn) {
-                    btn.textContent = `Sauvegarder et tester mes réponses (${data.nb_soumissions_restantes} restants)`;
+                    btn.textContent = libelleSoumission(exercice);
                 }
                 if (response.ok && data.success === true && typeof data.code_enregistre === "string") {
                     brouillonPourExercice(exerciseId)?.apresSoumission(codeSubmission);
@@ -271,7 +292,7 @@ function soumettreReponse(exercice) {
         .catch(error => {
             console.error("Erreur soumission :", error);
             activeBoutonSoumission(exerciseId);
-        });
+        }).finally(() => mettreAJourBoutonSoumission(exercice));
 }
 
 export function mettreAJourValeursExercice(exercice) {

@@ -91,6 +91,8 @@ class CompteEnseignantTests(TestCase):
     def test_le_lien_reste_utilisable_sans_creer_de_compte(self):
         reponse = self.client.get(reverse("olympiades_portail", args=[self.lien.token]))
         self.assertContains(reponse, "Créer mon compte")
+        self.assertEqual(reponse.context["role_navigation"], "enseignant")
+        self.assertEqual(reponse.context["token_navigation"], self.lien.token)
         self.assertContains(reponse, "Mon lycée")
         self.assertNotContains(reponse, "Autre lycée")
         self.assertFalse(CompteEnseignant.objects.exists())
@@ -99,6 +101,9 @@ class CompteEnseignantTests(TestCase):
         # Un compte homonyme préexistant ne doit jamais être repris ou modifié.
         homonyme = User.objects.create_user(username=self.prof.email, password="AncienMotDePasse!19")
         self.assertRedirects(self.definir(), reverse("olympiades_portail", args=["compte"]))
+        page = self.client.get(reverse("donnees_personnelles"))
+        self.assertContains(page, f'href="{reverse("olympiades_portail", args=["compte"])}"')
+        self.assertContains(page, 'aria-label="Navigation principale"')
         compte = CompteEnseignant.objects.get(inscripteur=self.prof)
         self.assertNotEqual(compte.utilisateur_id, homonyme.pk)
         self.assertTrue(compte.utilisateur.check_password(self.mot_de_passe))

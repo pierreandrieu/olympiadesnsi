@@ -28,6 +28,7 @@
 
         <form method="post">
             {% csrf_token %}
+            <p class="small"><a href="{% url 'donnees_personnelles' %}">Comment vos données sont utilisées</a></p>
             <div class="row">
                 <div class="col-md-4 mb-3">
                     {{ form.identifiant|as_crispy_field }}
@@ -54,6 +55,5 @@
 {% endblock %}
 
 {% block scripts %}
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
     <script src="{% static 'js/olympiades_demande_inscription.js' %}"></script>
 {% endblock %}

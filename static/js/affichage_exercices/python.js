@@ -1,5 +1,5 @@
 export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDefaut = "",
-    brouillon = null, lireCodeServeur = () => codeParDefaut) {
+    brouillon = null, lireCodeServeur = () => codeParDefaut, synchroniser = null) {
     const bloc = document.createElement("div");
     bloc.className = "testeur-python mt-3 p-2 border rounded bg-light";
 
@@ -12,10 +12,9 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
     sousTitre.className = "alert alert-info my-3 py-2 px-3";
     sousTitre.style.fontSize = "0.95em";
     sousTitre.innerHTML =
-        "<strong>Important :</strong> lorsque vous enregistrez et testez votre solution, <strong>le code et la sortie de la dernière exécution réussie sont enregistrés</strong>.<br>" +
-        "Pour que votre réponse enregistrée soit considérée comme juste, <strong>seule la bonne réponse doit apparaître en sortie de la console.</strong> " +
-        "Vous pouvez donc faire autant de <code>print()</code> que vous voulez pour vos tests, mais assurez-vous de n’afficher que la réponse attendue au moment de soumettre." +
-        (brouillon ? "<br>Avant chaque exécution, le code est aussi conservé dans cet onglet : vous pourrez le retrouver après un rechargement. Ce brouillon local ne remplace pas la soumission." : "");
+        "<strong>Exécutez votre programme pour le mettre au point.</strong> " +
+        "Avant de tester votre réponse, vérifiez que seule la réponse attendue apparaît en sortie. " +
+        "Vous pouvez utiliser autant de <code>print()</code> que nécessaire pendant vos essais.";
     bloc.appendChild(sousTitre);
 
     const editorElement = document.createElement("textarea");
@@ -39,7 +38,9 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
     `;
     document.head.appendChild(style);
 
-    const editor = CodeMirror.fromTextArea(editorElement, {
+    editorElement.className = "form-control font-monospace";
+    editorElement.rows = 12;
+    const editor = window.CodeMirror ? CodeMirror.fromTextArea(editorElement, {
         value: codeParDefaut,
         lineNumbers: true,
         mode: "python",
@@ -104,7 +105,16 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
                 });
             }
         }
-    });
+    }) : {
+        getValue: () => editorElement.value,
+        setValue: valeur => { editorElement.value = valeur; },
+        refresh: () => {},
+        on: (_, fonction) => editorElement.addEventListener("input", fonction),
+        lineCount: () => editorElement.value.split("\n").length,
+        addLineClass: () => null,
+        removeLineClass: () => {},
+        scrollIntoView: () => {},
+    };
 
     const codeNettoye = codeParDefaut.replace(/\u200B/g, '');
     const brouillonExistant = brouillon?.lire();
@@ -118,7 +128,7 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
     }, 100);
 
     const bouton = document.createElement("button");
-    bouton.textContent = "Exécutez votre code Python";
+    bouton.textContent = "Exécuter Python";
     bouton.className = "btn btn-secondary mb-2";
     bouton.style.display = "block";
     bouton.style.margin = "0 auto";
@@ -166,6 +176,7 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
     bloc.appendChild(diagnostic);
 
     let travailleur = null;
+    let generation = 0;
     let delai = null;
     let ligneErreur = null;
     let codeExecute = codeNettoye;
@@ -177,6 +188,7 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
         ? resultat.textContent.trim() : "";
 
     function terminer() {
+        generation += 1;
         clearTimeout(delai);
         if (travailleur) travailleur.terminate();
         travailleur = null;
@@ -193,27 +205,38 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
     editor.on("change", () => {
         effacerErreur();
         executionValide = false;
-        if (travailleur) terminer();
+        terminer();
         resultat.textContent = "";
     });
 
     bouton.type = "button";
-    bouton.addEventListener("click", () => {
+    bouton.addEventListener("click", async () => {
         terminer();
         effacerErreur();
         executionValide = false;
         resultat.textContent = "";
         codeExecute = bloc.lireCodePython();
+        let conserve = false;
         if (brouillon) {
-            const conserve = brouillon.conserver(codeExecute, lireCodeServeur());
-            statutBrouillon.textContent = conserve
-                ? "Code conservé dans cet onglet."
-                : "Sauvegarde locale indisponible. Soumettez votre travail pour le conserver sur le serveur.";
+            conserve = brouillon.conserver(codeExecute, lireCodeServeur());
+            statutBrouillon.textContent = "";
         }
         bouton.disabled = true;
         arreter.disabled = false;
+        const execution = generation;
+        if (synchroniser) {
+            const etat = await synchroniser(codeExecute);
+            if (execution !== generation || !bloc.isConnected) return;
+            if (etat === "ok" && brouillon && bloc.lireCodePython() === codeExecute) {
+                brouillon.conserver(codeExecute, lireCodeServeur());
+            }
+            statutBrouillon.textContent = etat === "ok"
+                ? ""
+                : (conserve ? "Brouillon conservé dans cet onglet ; serveur indisponible ou version concurrente."
+                    : "Brouillon non sauvegardé. Soumettez votre travail dès que possible.");
+        }
         try {
-            travailleur = new Worker(new URL("./skulpt_worker.js", import.meta.url));
+            travailleur = new Worker(document.body.dataset.workerPython);
             travailleur.onmessage = ({data}) => {
                 if (data.type === "sortie") {
                     if (resultat.textContent.length + data.texte.length > 65536) {

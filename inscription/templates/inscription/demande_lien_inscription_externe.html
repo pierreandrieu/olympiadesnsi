@@ -4,6 +4,7 @@
     <div class="container my-4">
         <form method="post">
             {% csrf_token %}
+            <p class="small"><a href="{% url 'donnees_personnelles' %}">Comment vos données sont utilisées</a></p>
             <div class="form-row"> 
                 <div class="col-6"> 
                     {{ form.email }}

@@ -1,0 +1,67 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ epreuve.nom }} — mode simplifié</title>
+    <link rel="stylesheet" href="{% static 'css/fiabilite.css' %}?v={{ STATIC_VERSION }}">
+    <link rel="stylesheet" href="{% static 'css/enonces.css' %}">
+    <link rel="stylesheet" href="{% static 'css/navigation.css' %}?v={{ STATIC_VERSION }}">
+</head>
+<body class="mode-simple" data-equipe="{{ request.user.pk }}" data-epreuve="{{ epreuve.pk }}" data-worker-python="{% static 'js/affichage_exercices/skulpt_worker.compat.js' %}" data-url-brouillon="{{ url_brouillon }}">
+{% include 'olympiadesnsi/navigation.html' %}
+<main>
+    <a href="{% url 'afficher_epreuve' epreuve.hashid %}">Revenir à l'affichage habituel</a>
+    <h1>{{ epreuve.nom }}</h1>
+    <p>Cet affichage plus simple permet de lire les exercices et de rendre vos réponses même si certaines fonctions du navigateur ne sont pas disponibles.</p>
+    {% if epreuve.temps_limite %}
+        <p>Temps restant : <strong id="temps-restant">{{ temps_restant }} s</strong></p>
+        {{ temps_restant|json_script:"temps-restant-data" }}
+    {% endif %}
+    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+    <nav aria-label="Exercices">{% for exercice in exercices_donnees %}<a href="#exercice-{{ exercice.id }}">{{ exercice.titre }}</a> · {% endfor %}</nav>
+    {% for exercice in exercices_donnees %}
+        <section id="exercice-{{ exercice.id }}" class="panneau">
+            <h2>{{ exercice.titre }}</h2>
+            <div class="enonce-nsi">{{ exercice.enonce|safe }}</div>
+            {% if exercice.enonce_code %}<pre>{{ exercice.enonce_code }}</pre>{% endif %}
+            {% if exercice.avec_jeu_de_test %}<h3>Jeu de test</h3><pre class="jeu-test-defilant" tabindex="0" aria-label="Jeu de test, zone défilante">{{ exercice.instance_de_test }}</pre>{% endif %}
+            <form method="post" action="{{ url }}" data-exercice="{{ exercice.id }}">
+                {% csrf_token %}
+                <input type="hidden" name="mode" value="simple">
+                <input type="hidden" name="exercice_id" value="{{ exercice.id }}">
+                <input type="hidden" name="revision_brouillon" value="{{ exercice.revision_brouillon }}">
+                {% if exercice.code_a_soumettre != 'aucun' %}
+                    <label for="code-{{ exercice.id }}">Votre code</label>
+                    <textarea id="code-{{ exercice.id }}" name="code_soumis" rows="12" maxlength="200000" spellcheck="false">{{ exercice.code_brouillon|default_if_none:exercice.code_enregistre|default_if_none:"" }}</textarea>
+                {% endif %}
+                {% if exercice.avec_jeu_de_test %}
+                    <label for="reponse-{{ exercice.id }}"{% if exercice.code_a_soumettre == 'python' %} data-label-sortie{% endif %}>Votre réponse</label>
+                    <textarea id="reponse-{{ exercice.id }}" name="solution_instance" rows="3" maxlength="1000">{% if exercice.code_brouillon is None or exercice.code_brouillon == exercice.code_enregistre %}{{ exercice.reponse_jeu_de_test_enregistree|default_if_none:"" }}{% endif %}</textarea>
+                {% endif %}
+                {% if exercice.code_a_soumettre == 'python' %}
+                    <button type="button" data-executer hidden>Exécuter Python</button>
+                    <button type="button" data-arreter hidden>Interrompre</button>
+                    {% if exercice.avec_jeu_de_test %}
+                        <p data-aide-sortie hidden>Exécutez le programme : sa sortie est reportée automatiquement. Testez votre réponse lorsqu'elle contient uniquement le résultat demandé.</p>
+                        <button type="button" data-saisie-manuelle hidden>J’utilise Python sur mon ordinateur</button>
+                        <noscript><p>Si Python ne fonctionne pas sur cette page, utilisez le logiciel Python autorisé par votre professeur et recopiez le résultat ci-dessus.</p></noscript>
+                    {% endif %}
+                    <pre data-sortie aria-live="polite"></pre>
+                    <p data-statut role="status"></p>
+                {% endif %}
+                {% if exercice.retour_en_direct and exercice.avec_jeu_de_test and exercice.nb_soumissions_restantes != exercice.nb_max_soumissions %}
+                    <p>Dernier jeu de test soumis : {% if exercice.reponse_valide %}réussi{% else %}non réussi{% endif %}.</p>
+                {% endif %}
+                {% if exercice.nb_soumissions_restantes > 0 %}
+                    <button type="submit">{% if exercice.avec_jeu_de_test %}Tester ma réponse{% else %}Valider ma réponse{% endif %} ({{ exercice.nb_soumissions_restantes }} tentative{{ exercice.nb_soumissions_restantes|pluralize }})</button>
+                {% else %}<p>Plus de soumission disponible.</p>{% endif %}
+            </form>
+        </section>
+    {% endfor %}
+</main>
+<script src="{% static 'js/affichage_exercices/chronometre.js' %}"></script>
+<script src="{% static 'js/affichage_exercices/simple.js' %}?v={{ STATIC_VERSION }}"></script>
+</body>
+</html>

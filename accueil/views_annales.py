@@ -36,5 +36,4 @@ def annale_2025(request: HttpRequest) -> HttpResponse:
     return render(request, "accueil/annale.html", {
         "exercices": exercices.values(*champs),
         "jeux_publics": jeux_publics,
-        "console_annale_url": os.getenv("OLYMPIADES_CONSOLE_ANNALE_URL", ""),
     })

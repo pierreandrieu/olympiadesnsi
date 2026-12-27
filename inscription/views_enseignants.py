@@ -143,6 +143,7 @@ def definir_compte_enseignant(request, token):
                         token_est_utilise=False,
                     ).update(token_est_utilise=True)
                 else:
+                    request.acces_enseignant = lien
                     return reponse_privee(request, "inscription/enseignant_definir_compte.html", {
                         "form": formulaire, "email": email, "token": token, "compte_existant": bool(compte),
                     })
@@ -157,6 +158,8 @@ def definir_compte_enseignant(request, token):
                 messages.success(request, "Votre mot de passe a été défini.")
                 return redirect("olympiades_portail", token=ACCES_COMPTE)
             return redirect("olympiades_connexion_enseignant")
+    if lien.est_valide:
+        request.acces_enseignant = lien
     return reponse_privee(request, "inscription/enseignant_definir_compte.html", {
         "form": formulaire, "email": email, "token": token, "compte_existant": bool(compte),
     })

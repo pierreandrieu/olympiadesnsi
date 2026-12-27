@@ -1,27 +1,12 @@
-<nav class="navbar navbar-expand-lg navbar-light bg-light">
-    <div class="container-fluid">
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
-                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-            <ul class="navbar-nav">
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url 'home' %}">Accueil</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url 'prelogin' %}">Espace candidat</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url 'login_organisateur' %}">Espace jury</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url 'olympiades_connexion_enseignant' %}">Espace enseignant</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url 'about' %}">À propos</a>
-                </li>
-            </ul>
-        </div>
+<nav class="navigation-nsi" aria-label="Navigation principale">
+    <div class="container navigation-nsi-interieur">
+        <a class="navigation-nsi-marque" href="{% url 'home' %}">Olympiades <strong>NSI</strong></a>
+        <ul class="navigation-nsi-liens">
+            <li><a href="{% url 'prelogin' %}"{% if request.resolver_match.url_name == "prelogin" %} aria-current="page"{% endif %}>Candidats</a></li>
+            <li><a href="{% url 'olympiades_connexion_enseignant' %}"{% if request.resolver_match.url_name == "olympiades_connexion_enseignant" %} aria-current="page"{% endif %}>Enseignants</a></li>
+            <li><a href="{% url 'login_organisateur' %}"{% if request.resolver_match.url_name == "login_organisateur" %} aria-current="page"{% endif %}>Jury</a></li>
+            <li><a href="{% url 'about' %}"{% if request.resolver_match.url_name == "about" %} aria-current="page"{% endif %}>À propos</a></li>
+            <li><a href="{% url 'donnees_personnelles' %}"{% if request.resolver_match.url_name == "donnees_personnelles" %} aria-current="page"{% endif %}>Gestion des données</a></li>
+        </ul>
     </div>
 </nav>

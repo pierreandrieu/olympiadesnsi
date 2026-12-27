@@ -1,0 +1,66 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Diagnostic du poste — Olympiades NSI</title>
+    <link rel="stylesheet" href="{% static 'css/fiabilite.css' %}?v={{ STATIC_VERSION }}">
+    <link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.css' %}">
+    <link rel="stylesheet" href="{% static 'css/navigation.css' %}?v={{ STATIC_VERSION }}">
+</head>
+<body class="diagnostic-nsi" data-worker-python="{% static 'js/affichage_exercices/skulpt_worker.compat.js' %}?v={{ STATIC_VERSION }}">
+{% include 'olympiadesnsi/navigation.html' %}
+<main>
+    <a class="retour" href="{% url 'home' %}">Retour à l'accueil</a>
+    <h1>Vérifier le poste informatique</h1>
+    <p class="intro">Avant le concours, lancez ce test depuis un poste élève, sur le réseau du lycée.</p>
+    <div class="panneau diagnostic-resultats">
+        <p id="bilan" role="status">Vérifications en cours… Si elles ne démarrent pas, essayez un autre navigateur.</p>
+        <div class="table-defilante">
+            <table>
+                <thead><tr><th>Vérification</th><th>Résultat</th><th>Ce que cela signifie</th></tr></thead>
+                <tbody>
+                    <tr><td>Accès au site</td><td class="ok">Réussi</td><td>Le site est accessible depuis ce poste.</td></tr>
+                    <tr><td>Affichage des exercices</td><td id="interface">En attente</td><td id="info-interface">—</td></tr>
+                    <tr><td>Éditeur de code</td><td id="editeur">En attente</td><td id="info-editeur">—</td></tr>
+                    <tr><td>Exécution de Python</td><td id="python">En attente</td><td id="info-python">—</td></tr>
+                    <tr><td>Arrêt d'une boucle infinie</td><td id="boucle">En attente</td><td id="info-boucle">—</td></tr>
+                    <tr><td>Formules mathématiques</td><td id="math">En attente</td><td id="info-math">—</td></tr>
+                    <tr><td>Copie de secours locale</td><td id="stockage">En attente</td><td id="info-stockage">—</td></tr>
+                    <tr><td>Cookies de connexion</td><td id="cookies">En attente</td><td id="info-cookies">—</td></tr>
+                    <tr><td>Copie des jeux de test</td><td id="copie">Non testé</td><td id="info-copie">Test facultatif ci-dessous.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="diagnostic-visuel">
+            <div>
+                <h2>Copier-coller</h2>
+                <p>Copiez « Olympiades NSI », puis collez le texte dans le champ.</p>
+                <div class="diagnostic-copie">
+                    <button id="tester-copie" type="button">Copier</button>
+                    <input id="coller" type="text" aria-label="Coller le texte de test" placeholder="Coller ici">
+                </div>
+            </div>
+            <div>
+                <h2>Formules</h2>
+                <p>Si vous voyez une somme de fractions ci-dessous, tout va bien.</p>
+                <p id="probe-math">\(\displaystyle\sum_{k=1}^{n}\frac{k^2}{2^k}\)</p>
+            </div>
+        </div>
+        <div id="probe-editeur" hidden><textarea>print(6)</textarea></div>
+    </div>
+    <section class="diagnostic-suite">
+        <h2>Avant le concours</h2>
+        <p id="conclusion">Essayez de vous connecter et de soumettre une réponse dans une annale.</p>
+        <p>Une difficulté persiste ? Écrivez à <strong>pierre.andrieu at ac-versailles.fr</strong>.</p>
+    </section>
+</main>
+<script defer src="{% static 'js/charger_mathjax.js' %}"></script>
+<script defer src="{% static 'vendor/mathjax/es5/tex-mml-chtml.js' %}"></script>
+<script defer src="{% static 'vendor/codemirror/codemirror.js' %}"></script>
+<script defer src="{% static 'vendor/codemirror/python.js' %}"></script>
+<script defer src="{% static 'js/affichage_exercices/main.compat.js' %}?v={{ STATIC_VERSION }}"></script>
+<script defer src="{% static 'js/diagnostic_client.js' %}?v={{ STATIC_VERSION }}"></script>
+</body>
+</html>

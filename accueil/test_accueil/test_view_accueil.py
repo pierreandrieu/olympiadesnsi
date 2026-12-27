@@ -30,7 +30,7 @@ class AccueilViewTest(TestCase):
         reponse = self.client.get(reverse("home"))
         self.assertContains(reponse, f'href="{reverse("annale_2025")}"')
 
-    @patch.dict("os.environ", {"OLYMPIADES_ANNALE_JEUX_PUBLICS": "0"})
+    @patch.dict("os.environ", {"OLYMPIADES_ANNALE_JEUX_PUBLICS": "0", "OLYMPIADES_CONSOLE_ANNALE_URL": "https://exemple.invalid/"})
     def test_annale_publique_sans_resultat_ni_inscription(self):
         referent = User.objects.create_user(username="jury_annales")
         maintenant = timezone.now()
@@ -44,6 +44,7 @@ class AccueilViewTest(TestCase):
         self.assertContains(reponse, "Un énoncé public")
         self.assertNotContains(reponse, "resultat secret")
         self.assertNotContains(reponse, "instance privee")
+        self.assertNotContains(reponse, "data-console-annale")
         self.assertFalse(epreuve.participant_entries.exists())
 
     def test_annale_absente(self):

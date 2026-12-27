@@ -39,6 +39,16 @@ config = AutoConfig(search_path=BASE_DIR)
 SECRET_KEY = config('SECRET_KEY')
 CAPTCHA = config('CAPTCHA', default=True, cast=bool)
 OLYMPIADES_EPREUVE_ID = config("OLYMPIADES_EPREUVE_ID", default=0, cast=int)
+# Informations publiques à renseigner après validation institutionnelle.
+OLYMPIADES_DONNEES_SAUVEGARDES_ACTIVES = config("OLYMPIADES_DONNEES_SAUVEGARDES_ACTIVES", default=False, cast=bool)
+OLYMPIADES_DONNEES_VALIDEE = config("OLYMPIADES_DONNEES_VALIDEE", default=False, cast=bool)
+OLYMPIADES_DONNEES_RESPONSABLE = config("OLYMPIADES_DONNEES_RESPONSABLE", default="")
+OLYMPIADES_DONNEES_DPD = config("OLYMPIADES_DONNEES_DPD", default="")
+OLYMPIADES_DONNEES_HEBERGEMENT = config("OLYMPIADES_DONNEES_HEBERGEMENT", default="")
+OLYMPIADES_DONNEES_PRESTATAIRES = config("OLYMPIADES_DONNEES_PRESTATAIRES", default="")
+OLYMPIADES_DONNEES_BASES = config("OLYMPIADES_DONNEES_BASES", default="")
+OLYMPIADES_DONNEES_CONSERVATION = config("OLYMPIADES_DONNEES_CONSERVATION", default="")
+OLYMPIADES_DONNEES_DATE = config("OLYMPIADES_DONNEES_DATE", default="")
 EMAIL_HOST = config('EMAIL_HOST')
 EMAIL_PORT = config('EMAIL_PORT')
 ADMIN_NAME = config('ADMIN_NAME')
@@ -57,6 +67,7 @@ SESSION_COOKIE_SECURE = config('SESSION_COOKIE_SECURE', cast=bool)
 CSRF_COOKIE_SECURE = config('CSRF_COOKIE_SECURE', cast=bool)
 SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', cast=bool)
 DEBUG = config("DEBUG", default=False, cast=bool)
+CSRF_FAILURE_VIEW = "olympiadesnsi.views.erreur_csrf"
 LOGGING = construire_logging(DEBUG)
 OLYMPIADES_DATE_LIMITE_INSCRIPTION_STR = os.getenv("OLYMPIADES_DATE_LIMITE_INSCRIPTION_STR", "").strip()
 
@@ -146,6 +157,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 'olympiadesnsi.context_processors.static_version',
+                'olympiadesnsi.context_processors.navigation',
             ],
         },
     },

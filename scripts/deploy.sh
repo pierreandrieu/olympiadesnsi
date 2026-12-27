@@ -9,6 +9,8 @@ url_locale=${URL_LOCALE_OLYMPIADES:-http://127.0.0.1:8002/}
 
 printf '%s\n' 'Mise à jour du dépôt'
 git pull --ff-only
+# Les ressources sont préparées et versionnées depuis le poste de développement.
+bash scripts/verifier_ressources_client.sh
 bash scripts/write_static_version.sh
 
 printf '%s\n' "Vérification de Compose et construction de l'image web"
@@ -18,6 +20,9 @@ docker compose build web
 printf '%s\n' 'Vérifications Django et migrations'
 docker compose up -d --wait --wait-timeout 60 db redis
 docker compose run --rm -T --no-deps web python manage.py check
+printf '%s\n' 'Sauvegarde avant les migrations'
+base=$(docker compose run --rm -T --no-deps web printenv NAME_OLYMPIADESNSI_DB)
+OLYMPIADES_BASE_SAUVEGARDE="$base" bash scripts/sauvegarder_base.sh
 docker compose run --rm -T --no-deps web python manage.py migrate --noinput
 
 printf '%s\n' 'Démarrage du site'

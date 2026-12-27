@@ -1,0 +1,18 @@
+/* Navigation commune, sans menu dépendant de JavaScript. */
+.navigation-nsi { background: #fff; border-bottom: 1px solid #d5dfe9; color: #142b49; }
+.navigation-nsi-interieur { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-top: .65rem; padding-bottom: .65rem; }
+.navigation-nsi-marque { color: #142b49; font-weight: 600; font-size: 1.15rem; text-decoration: none; margin: .25rem 1rem .25rem 0; white-space: nowrap; }
+.navigation-nsi-marque strong { color: #245da8; }
+.navigation-nsi-liens { display: flex; flex-wrap: wrap; align-items: center; list-style: none; padding: 0; margin: 0; }
+.navigation-nsi-liens a { display: block; padding: .5rem .72rem; color: #334155; font-size: .94rem; text-decoration: none; border-radius: 4px; }
+.navigation-nsi-liens a:hover, .navigation-nsi-liens a[aria-current="page"] { color: #142b49; background: #eaf1f9; }
+.navigation-nsi a:focus-visible { outline: 2px solid #245da8; outline-offset: 3px; }
+@media (max-width: 575px) {
+    .navigation-nsi-interieur { align-items: flex-start; flex-direction: column; }
+    .navigation-nsi-liens a { padding: .4rem .5rem; }
+}
+
+.navigation-nsi-interieur { box-sizing: border-box; max-width: 82rem; margin: 0 auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+.navigation-nsi-liens form { margin: 0; }
+.navigation-nsi-liens button { display: block; padding: .5rem .72rem; color: #334155; font: inherit; font-size: .94rem; background: transparent; border: 0; border-radius: 4px; cursor: pointer; margin: 0; }
+.navigation-nsi-liens button:hover { background: #eaf1f9; color: #142b49; }

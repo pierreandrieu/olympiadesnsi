@@ -1,0 +1,25 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ titre }} — Olympiades NSI</title>
+    <link rel="stylesheet" href="{% static 'css/fiabilite.css' %}">
+    <link rel="stylesheet" href="{% static 'css/navigation.css' %}?v={{ STATIC_VERSION }}">
+</head>
+<body>
+{% include 'olympiadesnsi/nav_extranet.html' %}
+<main>
+    <div class="panneau">
+        <p>Olympiades de NSI · Erreur {{ code }}</p>
+        <h1>{{ titre }}</h1>
+        <p>{{ message }}</p>
+        {% if code == 403 %}<p>Si vous venez de vous connecter, rechargez le formulaire avant de réessayer.</p>{% endif %}
+        {% if code == 500 %}<p>Si le problème persiste pendant un concours, prévenez votre enseignant ou l'équipe organisatrice.</p>{% endif %}
+        <a class="bouton" href="{% url 'home' %}">Retour à l'accueil</a>
+        <a href="{% url 'diagnostic_client' %}">Vérifier mon navigateur</a>
+    </div>
+</main>
+</body>
+</html>
