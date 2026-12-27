@@ -24,6 +24,7 @@ from inscription.forms import (
 )
 from inscription.models import (
     Etablissement,
+    CompteEnseignant,
     InscripteurExterne,
     InscriptionDomaine,
     InscriptionExterne,
@@ -31,6 +32,8 @@ from inscription.models import (
     InscriptionOlympiadesGroupe,
     InscriptionAnnales, AnonymatEpreuveEcrite,
 )
+from inscription.services.acces_enseignant import (ACCES_COMPTE, acces_enseignant_requis,
+    compte_de_session, resoudre_acces, epreuve_courante)
 from inscription.services.associations import enregistrer_associations, preparer_associations
 from inscription.services.export import exporter_identifiants_annales, exporter_identifiants_olympiades
 from inscription.services.olympiades import (
@@ -43,7 +46,8 @@ from inscription.services.olympiades import (
     modifier_inscription_olympiades,
     preparer_groupe_et_comptes_annales,
 )
-from inscription.services.portail import preparer_inscriptions_portail
+from inscription.services.portail import inscriptions_concours, preparer_inscriptions_portail
+from inscription.services.suivi import preparer_suivi
 from inscription.utils import generate_unique_token
 from login.activation import comptes_equipes
 from participants.models import GroupeParticipant
@@ -64,10 +68,7 @@ def _get_epreuve_olympiades() -> Optional[Epreuve]:
     Returns:
         Optional[Epreuve]: L'épreuve courante si elle existe, sinon None.
     """
-    epreuve_id: int = int(getattr(settings, "OLYMPIADES_EPREUVE_ID", 0))
-    if epreuve_id == 0:
-        return None
-    return Epreuve.objects.filter(id=epreuve_id).first()
+    return epreuve_courante()
 
 
 def _groupes_de_l_inscription(inscription: InscriptionOlympiades) -> Iterable[GroupeParticipant]:
@@ -150,6 +151,9 @@ def _supprimer_inscription_olympiades_et_dependances(inscription: InscriptionOly
 # Vues : demande de lien / inscription
 # ---------------------------------------------------------------------
 
+@never_cache
+@ratelimit(key="ip", rate="20/m", method="POST", block=True)
+@ratelimit(key="ip", rate="100/h", method="POST", block=True)
 @ratelimit(key="ip", rate="3/s", method="GET", block=True)
 @ratelimit(key="ip", rate="15/m", method="GET", block=True)
 @ratelimit(key="ip", rate="50/h", method="GET", block=True)
@@ -167,6 +171,8 @@ def olympiades_demande_lien(request: HttpRequest) -> HttpResponse:
     Returns:
         HttpResponse: Formulaire (GET / POST invalide) ou confirmation (POST valide).
     """
+    if request.method == "GET" and not request.GET.get("lien") and compte_de_session(request):
+        return redirect("olympiades_portail", token=ACCES_COMPTE)
     epreuve: Optional[Epreuve] = _get_epreuve_olympiades()
     if epreuve is None:
         return render(request, "inscription/olympiades_fermees.html")
@@ -239,6 +245,7 @@ def olympiades_demande_lien(request: HttpRequest) -> HttpResponse:
 # ---------------------------------------------------------------------
 
 
+@acces_enseignant_requis
 def olympiades_portail(request: HttpRequest, token: str) -> HttpResponse:
     """
     Portail enseignant : affiche les inscriptions olympiades et annales
@@ -254,14 +261,8 @@ def olympiades_portail(request: HttpRequest, token: str) -> HttpResponse:
     Returns:
         HttpResponse: Page HTML du portail.
     """
-    inscription_externe: InscriptionExterne = get_object_or_404(
-        InscriptionExterne.objects.select_related("epreuve", "inscripteur"),
-        token=token,
-        token_est_utilise=False,
-    )
+    inscription_externe = request.acces_enseignant
     ouvert = inscriptions_ouvertes()
-    if not inscription_externe.est_valide:
-        return render(request, "inscription/erreur_lien_expire.html")
 
     date_limite_inscription = getattr(settings, "OLYMPIADES_DATE_LIMITE_INSCRIPTION", None)
     epreuve: Epreuve = inscription_externe.epreuve
@@ -280,6 +281,9 @@ def olympiades_portail(request: HttpRequest, token: str) -> HttpResponse:
             "annales": epreuve.lister_annales(),
             "inscriptions_ouvertes": ouvert,
             "date_limite_inscription": date_limite_inscription,
+            "acces_par_compte": token == ACCES_COMPTE,
+            "compte_existant": CompteEnseignant.objects.filter(inscripteur_id=email_enseignant).exists(),
+            "compte_proposable": token != ACCES_COMPTE and epreuve.pk == int(getattr(settings, "OLYMPIADES_EPREUVE_ID", 0)),
         },
     )
 
@@ -289,6 +293,7 @@ def olympiades_portail(request: HttpRequest, token: str) -> HttpResponse:
 # ---------------------------------------------------------------------
 
 @never_cache
+@acces_enseignant_requis
 def telecharger_zip_inscription(request: HttpRequest, token: str, inscription_id: int) -> HttpResponse:
     """
     Télécharge un zip contenant :
@@ -305,13 +310,7 @@ def telecharger_zip_inscription(request: HttpRequest, token: str, inscription_id
     Returns:
         HttpResponse: Fichier zip.
     """
-    inscription_externe: InscriptionExterne = get_object_or_404(
-        InscriptionExterne,
-        token=token,
-        token_est_utilise=False,
-    )
-    if not inscription_externe.est_valide:
-        return render(request, "inscription/erreur_lien_expire.html")
+    inscription_externe = request.acces_enseignant
 
     inscription: InscriptionOlympiades = get_object_or_404(
         InscriptionOlympiades,
@@ -333,6 +332,7 @@ def telecharger_zip_inscription(request: HttpRequest, token: str, inscription_id
 # Nouvelle inscription depuis portail
 # ---------------------------------------------------------------------
 
+@acces_enseignant_requis
 def olympiades_nouvelle_inscription(request: HttpRequest, token: str) -> HttpResponse:
     """
     Ajoute un nouvel établissement depuis le portail enseignant.
@@ -352,13 +352,7 @@ def olympiades_nouvelle_inscription(request: HttpRequest, token: str) -> HttpRes
         messages.error(request,
                        "La période d’inscription est terminée.")
         return redirect("olympiades_portail", token=token)
-    inscription_externe: InscriptionExterne = get_object_or_404(
-        InscriptionExterne,
-        token=token,
-        token_est_utilise=False,
-    )
-    if not inscription_externe.est_valide:
-        return render(request, "inscription/erreur_lien_expire.html")
+    inscription_externe = request.acces_enseignant
 
     epreuve: Epreuve = inscription_externe.epreuve
     email_enseignant: str = inscription_externe.inscripteur.email
@@ -391,6 +385,7 @@ def olympiades_nouvelle_inscription(request: HttpRequest, token: str) -> HttpRes
 # Édition : maj papier + ajout d'équipes pratique
 # ---------------------------------------------------------------------
 
+@acces_enseignant_requis
 def olympiades_editer_inscription(request: HttpRequest, token: str, inscription_id: int) -> HttpResponse:
     """
     Édite une inscription olympiades depuis le portail enseignant.
@@ -414,13 +409,7 @@ def olympiades_editer_inscription(request: HttpRequest, token: str, inscription_
         messages.error(request,
                        "La période d’inscription est terminée.")
         return redirect("olympiades_portail", token=token)
-    inscription_externe: InscriptionExterne = get_object_or_404(
-        InscriptionExterne,
-        token=token,
-        token_est_utilise=False,
-    )
-    if not inscription_externe.est_valide:
-        return render(request, "inscription/erreur_lien_expire.html")
+    inscription_externe = request.acces_enseignant
 
     epreuve: Epreuve = inscription_externe.epreuve
     email_enseignant: str = inscription_externe.inscripteur.email
@@ -479,13 +468,9 @@ def olympiades_editer_inscription(request: HttpRequest, token: str, inscription_
 
 
 @never_cache
+@acces_enseignant_requis
 def olympiades_associer_codes(request: HttpRequest, token: str, inscription_id: int) -> HttpResponse:
-    acces = get_object_or_404(
-        InscriptionExterne.objects.select_related("inscripteur"),
-        token=token, token_est_utilise=False,
-    )
-    if not acces.est_valide:
-        return render(request, "inscription/erreur_lien_expire.html")
+    acces = request.acces_enseignant
 
     inscription = get_object_or_404(
         InscriptionOlympiades.objects.select_related("etablissement"),
@@ -513,6 +498,7 @@ def olympiades_associer_codes(request: HttpRequest, token: str, inscription_id: 
 # Préremplissage établissement
 # ---------------------------------------------------------------------
 
+@never_cache
 @require_GET
 def olympiades_infos_etablissement(request: HttpRequest) -> JsonResponse:
     """
@@ -544,10 +530,7 @@ def olympiades_infos_etablissement(request: HttpRequest) -> JsonResponse:
     etab: Optional[Etablissement] = Etablissement.objects.filter(code_uai=code_uai).first()
 
     if token:
-        inscription_externe: Optional[InscriptionExterne] = InscriptionExterne.objects.filter(
-            token=token,
-            token_est_utilise=False,
-        ).first()
+        inscription_externe = resoudre_acces(request, token)
 
         if inscription_externe is not None and inscription_externe.est_valide and etab is not None:
             deja_inscrit_par_ce_prof = InscriptionOlympiades.objects.filter(
@@ -578,6 +561,7 @@ def olympiades_infos_etablissement(request: HttpRequest) -> JsonResponse:
 # Suppression
 # ---------------------------------------------------------------------
 
+@acces_enseignant_requis
 def olympiades_supprimer_inscription(request: HttpRequest, token: str, inscription_id: int) -> HttpResponse:
     """
     Confirmation + suppression d'une inscription olympiades depuis le portail enseignant.
@@ -598,13 +582,7 @@ def olympiades_supprimer_inscription(request: HttpRequest, token: str, inscripti
         messages.error(request,
                        "La période d’inscription est terminée.")
         return redirect("olympiades_portail", token=token)
-    inscription_externe: InscriptionExterne = get_object_or_404(
-        InscriptionExterne,
-        token=token,
-        token_est_utilise=False,
-    )
-    if not inscription_externe.est_valide:
-        return render(request, "inscription/erreur_lien_expire.html")
+    inscription_externe = request.acces_enseignant
 
     epreuve: Epreuve = inscription_externe.epreuve
     email_enseignant: str = inscription_externe.inscripteur.email
@@ -639,6 +617,7 @@ def olympiades_supprimer_inscription(request: HttpRequest, token: str, inscripti
     )
 
 
+@acces_enseignant_requis
 def annales_inscrire(request: HttpRequest, token: str) -> HttpResponse:
     """
     Génère des comptes "équipes" utilisables sur toutes les annales liées à l'épreuve du token.
@@ -649,13 +628,7 @@ def annales_inscrire(request: HttpRequest, token: str) -> HttpResponse:
         - le groupe est rattaché à InscriptionAnnales via le ManyToMany groupes_associes
         - l'URL ne contient pas annale_id (pas de garde-fou par annale)
     """
-    inscription_externe: InscriptionExterne = get_object_or_404(
-        InscriptionExterne,
-        token=token,
-        token_est_utilise=False,
-    )
-    if not inscription_externe.est_valide:
-        return render(request, "inscription/erreur_lien_expire.html")
+    inscription_externe = request.acces_enseignant
 
     epreuve_source: Epreuve = inscription_externe.epreuve
     email_enseignant: str = inscription_externe.inscripteur.email
@@ -703,6 +676,7 @@ def annales_inscrire(request: HttpRequest, token: str) -> HttpResponse:
 
 
 @never_cache
+@acces_enseignant_requis
 def annales_telecharger_zip(
         request: HttpRequest,
         token: str,
@@ -719,19 +693,14 @@ def annales_telecharger_zip(
         - token valide et non consommé
         - l'inscription annales doit appartenir à l'email du token
     """
-    inscription_externe: InscriptionExterne = get_object_or_404(
-        InscriptionExterne.objects.select_related("inscripteur"),
-        token=token,
-        token_est_utilise=False,
-    )
-    if not inscription_externe.est_valide:
-        return render(request, "inscription/erreur_lien_expire.html")
+    inscription_externe = request.acces_enseignant
 
     email_enseignant: str = inscription_externe.inscripteur.email
 
     inscription_annales: InscriptionAnnales = get_object_or_404(
         InscriptionAnnales.objects.select_related("epreuve"),
         id=inscription_annales_id,
+        epreuve_id=inscription_externe.epreuve_id,
         email_enseignant=email_enseignant,
     )
 
@@ -745,6 +714,9 @@ def annales_telecharger_zip(
     return response
 
 
+@never_cache
+@require_GET
+@acces_enseignant_requis
 def olympiades_mots_de_passe(request: HttpRequest, token: str) -> HttpResponse:
     """
     Page enseignant : liste les comptes (olympiades pratique + annales) que ce prof peut réinitialiser.
@@ -753,51 +725,41 @@ def olympiades_mots_de_passe(request: HttpRequest, token: str) -> HttpResponse:
         - token valide / non consommé
         - la liste est calculée exclusivement à partir de (epreuve_source, email_enseignant)
     """
-    inscription_externe: InscriptionExterne = get_object_or_404(
-        InscriptionExterne,
-        token=token,
-        token_est_utilise=False,
-    )
-    if not inscription_externe.est_valide:
-        return render(request, "inscription/erreur_lien_expire.html")
+    inscription_externe = request.acces_enseignant
 
     epreuve_source: Epreuve = inscription_externe.epreuve
     email_enseignant: str = inscription_externe.inscripteur.email
 
-    comptes = lister_comptes_resetables(epreuve_source=epreuve_source, email_enseignant=email_enseignant)
-
-    return render(
+    reponse = render(
         request,
         "inscription/olympiades_mots_de_passe.html",
         {
             "token": token,
             "epreuve": epreuve_source,
             "email_enseignant": email_enseignant,
-            "users_olympiades": comptes.users_olympiades,
-            "users_annales": comptes.users_annales,
+            **preparer_suivi(epreuve_source, email_enseignant),
+            "inscriptions": inscriptions_concours(epreuve_source, email_enseignant),
         },
     )
+    reponse["Referrer-Policy"] = "same-origin"
+    return reponse
 
 
+@never_cache
 @require_POST
+@acces_enseignant_requis
 def olympiades_reset_mot_de_passe(request: HttpRequest, token: str, user_id: int) -> HttpResponse:
     """
     Action POST : réinitialise le mot de passe d'un compte élève autorisé.
 
     Effet :
-        - Un nouveau code d’activation est disponible dans le ZIP après la réinitialisation.
+        - Un nouveau code d’activation est disponible dans le tableau et dans le ZIP.
 
     Sécurité :
         - token valide / non consommé
         - le user_id doit appartenir à l'ensemble des ids autorisés pour ce token
     """
-    inscription_externe: InscriptionExterne = get_object_or_404(
-        InscriptionExterne,
-        token=token,
-        token_est_utilise=False,
-    )
-    if not inscription_externe.est_valide:
-        return render(request, "inscription/erreur_lien_expire.html")
+    inscription_externe = request.acces_enseignant
 
     epreuve_source: Epreuve = inscription_externe.epreuve
     email_enseignant: str = inscription_externe.inscripteur.email
@@ -805,14 +767,19 @@ def olympiades_reset_mot_de_passe(request: HttpRequest, token: str, user_id: int
     comptes = lister_comptes_resetables(epreuve_source=epreuve_source, email_enseignant=email_enseignant)
     if user_id not in comptes.ids_autorises:
         # Garde-fou fort : on ne révèle pas l'existence du user.
-        return get_object_or_404(User, id=-1)
+        raise Http404
 
     with transaction.atomic():
         utilisateur = get_object_or_404(comptes_equipes().select_for_update(of=("self",)), pk=user_id)
+        # Revérifie le périmètre après le verrouillage du compte.
+        if user_id not in lister_comptes_resetables(
+            epreuve_source=epreuve_source, email_enseignant=email_enseignant,
+        ).ids_autorises:
+            raise Http404
         utilisateur.set_unusable_password()
         utilisateur.save(update_fields=["password"])
 
-    messages.success(request, f"Compte {utilisateur.username} réinitialisé. Téléchargez le nouveau code dans le ZIP.")
+    messages.success(request, f"Compte {utilisateur.username} réinitialisé. Le nouveau code d’activation figure dans le tableau de bord.")
     return redirect("olympiades_mots_de_passe", token=token)
 
 
@@ -821,3 +788,9 @@ def olympiades_guide(request: HttpRequest) -> HttpResponse:
     Page d'aide / mode d'emploi pour les inscriptions Olympiades (côté profs).
     """
     return render(request, "inscription/olympiades_guide.html")
+
+
+@require_GET
+@acces_enseignant_requis
+def olympiades_guide_portail(request: HttpRequest, token: str) -> HttpResponse:
+    return render(request, "inscription/olympiades_guide.html", {"token": token})

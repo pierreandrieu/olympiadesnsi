@@ -1,0 +1,19 @@
+{% extends 'olympiadesnsi/base_extranet.html' %}
+{% load crispy_forms_filters %}
+{% block content %}
+<div class="container my-4" style="max-width: 650px;">
+    <h1 class="h2 mb-3">{% if compte_existant %}Redéfinir mon mot de passe{% else %}Créer mon compte enseignant{% endif %}</h1>
+    <p>Adresse académique vérifiée : <strong>{{ email }}</strong></p>
+    <p>Vos inscriptions et vos équipes restent associées à cette adresse. Le lien temporaire sera invalidé après la définition du mot de passe.</p>
+    <div class="card"><div class="card-body p-4">
+        <form method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {{ form.new_password1|as_crispy_field }}
+            {{ form.new_password2|as_crispy_field }}
+            <button type="submit" class="btn btn-primary">Enregistrer mon mot de passe</button>
+            <a class="btn btn-outline-secondary" href="{% url 'olympiades_portail' token=token %}">Annuler</a>
+        </form>
+    </div></div>
+</div>
+{% endblock %}

@@ -7,6 +7,7 @@ import json
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count
+from django.utils import timezone
 
 from epreuve.models import UserEpreuve
 from inscription.models import (
@@ -119,3 +120,5 @@ def enregistrer_associations(inscription: InscriptionOlympiades, formulaire) -> 
             modifications.append(code)
 
     AnonymatEpreuveEcrite.objects.bulk_update(modifications, ["participation_pratique"])
+    inscription.associations_confirmees_le = timezone.now()
+    inscription.save(update_fields=["associations_confirmees_le"])

@@ -3,6 +3,7 @@ import {desactiveBoutonSoumission, activeBoutonSoumission} from "./bouton_submit
 import {getCookie} from "./cookies.js";
 import {mettreAJourIndicateurs} from "./indicateur_etat.js";
 import {ajouterTesteurPython} from './python.js';
+import {brouillonPourExercice} from './brouillon_python.js';
 
 /**
  * Crée dynamiquement les éléments d'un exercice et les insère dans le conteneur fourni.
@@ -141,7 +142,9 @@ export function creerElementsExercice(exercice, container, lectureSeule = false)
         consoleWrapper.id = `console-python-${exercice.id}`;
         container.appendChild(consoleWrapper);
         ajouterTesteurPython(consoleWrapper, exercice.code_enregistre || "",
-            exercice.reponse_jeu_de_test_enregistree || "");
+            exercice.reponse_jeu_de_test_enregistree || "",
+            lectureSeule ? null : brouillonPourExercice(exercice.id),
+            () => exercice.code_enregistre || "");
 
         // Centrage du titre et du bouton sera géré dans `ajouterTesteurPython`
     }
@@ -249,6 +252,9 @@ function soumettreReponse(exercice) {
                 const btn = document.getElementById(`btn-submit-participant-${exerciseId}`);
                 if (btn) {
                     btn.textContent = `Sauvegarder et tester mes réponses (${data.nb_soumissions_restantes} restants)`;
+                }
+                if (response.ok && data.success === true && typeof data.code_enregistre === "string") {
+                    brouillonPourExercice(exerciseId)?.apresSoumission(codeSubmission);
                 }
                 exercice.code_enregistre = data.code_enregistre;
                 exercice.reponse_jeu_de_test_enregistree = data.reponse_jeu_de_test_enregistree;

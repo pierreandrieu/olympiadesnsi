@@ -11,9 +11,6 @@ from epreuve.services.enonces import nettoyer_enonce
 
 
 def temps_restant_a_ouverture(epreuve: Epreuve, participant: User) -> int | None:
-    if not epreuve.temps_limite:
-        return None
-
     participation, _ = UserEpreuve.objects.get_or_create(participant=participant, epreuve=epreuve)
     if participation.debut_epreuve is None:
         debut = timezone.now()
@@ -22,6 +19,9 @@ def temps_restant_a_ouverture(epreuve: Epreuve, participant: User) -> int | None
             participation.debut_epreuve = debut
         else:
             participation.refresh_from_db(fields=["debut_epreuve"])
+
+    if not epreuve.temps_limite:
+        return None
 
     participation.epreuve = epreuve
     return participation.temps_restant()

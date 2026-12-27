@@ -133,3 +133,22 @@ class AssociationsCodesTests(TestCase):
         self.assertContains(reponse, "Les codes ou les associations ont changé")
         self.codes[0].refresh_from_db()
         self.assertEqual(self.codes[0].participation_pratique, self.equipes[0])
+
+    def test_confirmation_meme_sans_association_et_acces_depuis_portail_et_suivi(self):
+        portail = reverse("olympiades_portail", args=[self.lien.token])
+        suivi = reverse("olympiades_mots_de_passe", args=[self.lien.token])
+        self.assertIsNone(self.inscription.associations_confirmees_le)
+        for url in (portail, suivi):
+            reponse = self.client.get(url)
+            self.assertContains(reponse, "Associations à faire")
+            self.assertContains(reponse, self.url)
+        self.assertRedirects(self.enregistrer({}), self.url)
+        self.inscription.refresh_from_db()
+        self.assertIsNotNone(self.inscription.associations_confirmees_le)
+        for url in (portail, suivi):
+            self.assertContains(self.client.get(url), "Associations confirmées")
+
+    def test_tableau_invalide_ne_confirme_pas(self):
+        self.enregistrer({self.codes[0].pk: self.hors_inscription.pk})
+        self.inscription.refresh_from_db()
+        self.assertIsNone(self.inscription.associations_confirmees_le)

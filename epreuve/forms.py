@@ -194,7 +194,6 @@ class ExerciceForm(forms.ModelForm):
             'retour_en_direct': forms.CheckboxInput(attrs={
                 'id': 'id_retour_en_direct',
                 'class': 'form-check-input hiddenjdt',
-                'disabled': True,
                 'title': "Si coché, les participants sauront au moment de soumettre leur réponse si "
                          "leur réponse pour le jeu de test est correcte."
             }),
@@ -208,6 +207,8 @@ class ExerciceForm(forms.ModelForm):
         enonce = cleaned_data.get('enonce')
         enonce_code = cleaned_data.get('enonce_code')
         avec_jeu_de_test = cleaned_data.get('avec_jeu_de_test')
+        if not avec_jeu_de_test:
+            cleaned_data['retour_en_direct'] = False
         code_a_soumettre = cleaned_data.get('code_a_soumettre')
         nombre_de_soumissions = str(cleaned_data.get('nombre_max_soumissions')).strip()
         # Vérifier la présence de l'énoncé

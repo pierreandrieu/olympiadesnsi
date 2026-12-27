@@ -1,0 +1,9 @@
+{% if not ins.nb_candidats_ecrit or not ins.nb_equipes_pratique_total %}
+    <span class="badge bg-secondary">Association non nécessaire</span>
+{% elif ins.associations_confirmees_le %}
+    <span class="badge bg-success">Associations confirmées</span>
+{% elif ins.nb_codes_associes %}
+    <span class="badge bg-warning text-dark">Associations à confirmer</span>
+{% else %}
+    <span class="badge bg-warning text-dark">Associations à faire</span>
+{% endif %}

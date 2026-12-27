@@ -1,6 +1,6 @@
 """Charge les inscriptions et leurs effectifs pour le portail enseignant."""
 
-from django.db.models import Count, Prefetch
+from django.db.models import Count, Prefetch, Q
 
 from epreuve.models import Epreuve
 from inscription.models import (
@@ -10,10 +10,14 @@ from inscription.models import (
 )
 
 
-def preparer_inscriptions_portail(epreuve: Epreuve, email_enseignant: str) -> dict:
+def inscriptions_concours(epreuve: Epreuve, email_enseignant: str) -> list:
     inscriptions = list(
         InscriptionOlympiades.objects.filter(epreuve=epreuve, email_enseignant=email_enseignant)
         .select_related("etablissement")
+        .annotate(nb_codes_associes=Count(
+            "anonymats_ecrits", filter=Q(anonymats_ecrits__actif=True,
+                anonymats_ecrits__participation_pratique__isnull=False), distinct=True,
+        ))
         .prefetch_related(
             Prefetch(
                 "groupes_associes",
@@ -28,6 +32,11 @@ def preparer_inscriptions_portail(epreuve: Epreuve, email_enseignant: str) -> di
             lien.nombre_equipes for lien in inscription.groupes_pratique
         )
 
+    return inscriptions
+
+
+def preparer_inscriptions_portail(epreuve: Epreuve, email_enseignant: str) -> dict:
+    inscriptions = inscriptions_concours(epreuve, email_enseignant)
     inscriptions_annales = list(
         InscriptionAnnales.objects.filter(epreuve=epreuve, email_enseignant=email_enseignant)
         .select_related("epreuve")

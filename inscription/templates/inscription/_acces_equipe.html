@@ -1,0 +1,14 @@
+{% if ligne.code_activation %}
+    <div class="small text-muted">Code d’activation</div>
+    <code class="text-nowrap">{{ ligne.code_activation }}</code>
+{% else %}
+    <span class="text-success small">Compte activé</span>
+{% endif %}
+<details class="mt-1">
+    <summary class="text-primary small">Réinitialiser l’accès</summary>
+    <form method="post" action="{% url 'olympiades_reset_mot_de_passe' token=token user_id=ligne.id %}" class="mt-2">
+        {% csrf_token %}
+        <p class="small mb-1">L’ancien accès sera invalidé. Les réponses et le chronomètre sont conservés.</p>
+        <button type="submit" class="btn btn-outline-danger btn-sm">Confirmer</button>
+    </form>
+</details>

@@ -1,190 +1,81 @@
 {% extends 'olympiadesnsi/base_extranet.html' %}
-{% load static %}
 
 {% block content %}
-    <div class="container my-4">
-        <h1 class="mb-3">Guide </h1>
-
-        <p class="text-muted">
-            Voici quelques informations concernant le fonctionnement des Olympiades de NSI de l'académie de Versailles
-        </p>
-
-        <div class="alert alert-info">
-            <strong>Rappel :</strong> il y a deux épreuves.
-            <ul class="mb-0">
-                <li><strong>Épreuve écrite (papier)</strong> : <strong>individuelle</strong>.</li>
-                <li><strong>Épreuve pratique (sur ordinateur)</strong> : <strong>par équipes</strong> de <strong>1 à 3
-                    élèves</strong>.
-                </li>
-            </ul>
-            <div class="mt-2">
-                Un élève peut participer à une seule des deux épreuves, mais pour être <strong>classé</strong>, il faut
-                avoir participé aux <strong>deux</strong>.
-            </div>
+<div class="container my-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">Guide enseignant</h1>
+            <p class="text-muted mb-0">Préparer les Olympiades de NSI — académie de Versailles</p>
         </div>
-
-        <div class="card mb-4">
-            <div class="card-body">
-                <h2 class="h5 mb-3">1. Demander un lien d’accès au portail</h2>
-                <ol class="mb-0">
-                    <li>Saisir votre identifiant académique (avant le @) et sélectionner votre domaine.</li>
-                    <li>Valider l’envoi : vous recevez un email contenant un lien.</li>
-                    <li>Le lien est valable <strong>24 heures</strong> et mène à un <strong>portail
-                        enseignant</strong>.
-                    </li>
-                </ol>
-                <div class="text-muted mt-2">
-                    Le portail est associé à l’email académique utilisé : vous y retrouvez les inscriptions liées
-                    à cet email.
-                </div>
-            </div>
-        </div>
-
-        <div class="card mb-4">
-            <div class="card-body">
-                <h2 class="h5 mb-3">2. Fonctionnement des inscriptions Olympiades</h2>
-
-                <ul class="mb-0">
-                    <li>
-                        <strong>Une inscription Olympiades correspond à un établissement</strong> (code UAI) <strong>et
-                        un email enseignant</strong>.
-                    </li>
-                    <li>
-                        Si vous inscrivez des élèves de <strong>plusieurs établissements</strong>, il faut créer
-                        <strong>une inscription par établissement</strong>.
-                    </li>
-                    <li>
-                        Si plusieurs enseignants de NSI d’un même établissement inscrivent des élèves, deux
-                        organisations sont possibles :
-                        <ul>
-                            <li>
-                                chaque enseignant effectue <strong>sa propre inscription</strong> pour l’établissement ;
-                            </li>
-                            <li>
-                                les enseignants <strong>se coordonnent</strong> et regroupent l’ensemble des élèves dans
-                                <strong>une inscription commune</strong> (dans ce cas, un seul enseignant effectue
-                                l’inscription).
-                            </li>
-                        </ul>
-                    </li>
-                </ul>
-            </div>
-        </div>
-
-        <div class="card mb-4">
-            <div class="card-body">
-                <h2 class="h5 mb-3">3. Ce que vous pouvez faire sur le portail (Olympiades)</h2>
-
-                <h3 class="h6">Créer une inscription</h3>
-                <p>
-                    Lors de la création d’une inscription, vous indiquez notamment :
-                    <strong>le nombre de candidats pour l’épreuve écrite</strong> et
-                    <strong>le nombre d’équipes pour l’épreuve pratique</strong>.
-                </p>
-                <p>
-                    À partir de ces informations, la plateforme génère automatiquement :
-                </p>
-                <ul>
-                    <li>
-                        des <strong>numéros d’anonymat</strong> pour l’épreuve écrite (papier),
-                    </li>
-                    <li>
-                        des <strong>identifiants d’équipes</strong> pour l’épreuve pratique (plateforme).
-                    </li>
-                </ul>
-
-                <h3 class="h6 mt-3">Modifier une inscription (jusqu’à la date limite d’inscription)</h3>
-                <p>
-                    Tant que la date limite d’inscription n’est pas atteinte, vous pouvez modifier une inscription
-                    existante.
-                </p>
-                <ul>
-                    <li>
-                        Vous pouvez <strong>modifier le nombre de candidats</strong> à l’épreuve écrite.
-                        Les numéros anonymats papier sont alors ajustés automatiquement.
-                    </li>
-                    <li>
-                        Vous pouvez <strong>ajouter des équipes</strong> pour l’épreuve pratique.
-                        <br>
-                        Chaque ajout de <em>k</em> équipes entraîne la création d’un
-                        <strong>nouveau groupe</strong>, correspondant à
-                        <strong>k nouveaux identifiants d’équipes</strong> pour l’épreuve pratique.
-                    </li>
-                </ul>
-
-                <div class="alert alert-warning mb-3">
-                    Pour l’épreuve pratique, il est possible <strong>d’ajouter</strong> des équipes,
-                    mais il n’est pas possible de les <strong>supprimer</strong>.
-                    <br>
-                    Si certains identifiants ne sont finalement pas utilisés, ce n’est pas un problème.
-                </div>
-
-                <h3 class="h6 mt-3">Télécharger les identifiants</h3>
-                <p>
-                    Les identifiants générés sont disponibles au <strong>téléchargement</strong> depuis le portail,
-                    sous forme de fichiers :
-                </p>
-                <ul>
-                    <li>un fichier CSV pour l’épreuve écrite (numéros d'anonymats),</li>
-                    <li>un fichier CSV par groupe pour l’épreuve pratique (identifiants des équipes).</li>
-                </ul>
-
-                <div class="alert alert-info mb-3">
-                    <strong>Attention :</strong>
-                    en cas de modification d’une inscription (épreuve écrite ou pratique),
-                    les identifiants peuvent être mis à jour.
-                    <br>
-                    Il est donc nécessaire de <strong>télécharger à nouveau</strong> les fichiers concernés et de
-                    considérer <strong>la dernière version téléchargée comme la version de référence</strong>.
-                </div>
-
-                <h3 class="h6">Supprimer complètement une inscription</h3>
-                <p class="mb-0">
-                    Vous pouvez supprimer une inscription depuis le portail, jusqu'à la date limite d'inscription.
-                    Cette action supprime l’inscription ainsi que les éléments qui y sont associés.
-                </p>
-
-                <hr>
-
-                <h3 class="h6">Réinitialiser un mot de passe (épreuve pratique)</h3>
-                <p class="mb-0">
-                    Les équipes définissent leur <strong>mot de passe au début de l’épreuve</strong>.
-                    En cas d’oubli ou de problème, le portail permet au professeur de
-                    <strong>réinitialiser</strong> le mot de passe d’une équipe.
-                </p>
-            </div>
-        </div>
-
-        <div class="alert alert-danger">
-            <strong>Important :</strong>
-            les identifiants générés pour les Olympiades (épreuve pratique) ne doivent
-            <strong>en aucun cas</strong> être communiqués aux élèves avant le moment de l’épreuve.
-        </div>
-
-
-        <div class="card mb-4">
-            <div class="card-body">
-                <h2 class="h5 mb-3">4. Annales (génération indépendante, sans date limite)</h2>
-
-                <p>
-                    Indépendamment des inscriptions aux Olympiades, vous pouvez générer des identifiants pour travailler
-                    sur les annales
-                    de l’épreuve pratique.
-                </p>
-
-                <ul class="mb-0">
-                    <li>Il n’y a <strong>pas de date limite</strong> : c’est utilisable à tout moment.</li>
-                    <li>Il suffit d’indiquer le <strong>nombre d’identifiants</strong> à générer.</li>
-                    <li>Les identifiants générés permettent de travailler sur les épreuves <strong>2024</strong>,
-                        <strong>2025</strong> et <strong>2026</strong>.
-                    </li>
-                </ul>
-            </div>
-        </div>
-
-        <p class="text-muted small mb-0">
-            Si vous rencontrez un problème technique, vous pouvez contacter l’équipe organisatrice via les canaux
-            habituels.
-        </p>
+        {% if token %}
+            <a class="btn btn-primary" href="{% url 'olympiades_portail' token=token %}">Retour à mon espace</a>
+        {% else %}
+            <a class="btn btn-primary" href="{% url 'olympiades_connexion_enseignant' %}">Accéder à mon espace</a>
+        {% endif %}
     </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6"><div class="border rounded bg-white p-3 h-100">
+            <h2 class="h5 mb-1">Épreuve écrite</h2>
+            <p class="mb-0">Sur papier, individuelle.</p>
+        </div></div>
+        <div class="col-md-6"><div class="border rounded bg-white p-3 h-100">
+            <h2 class="h5 mb-1">Épreuve pratique</h2>
+            <p class="mb-0">Sur ordinateur, par équipes de 1 à 3 élèves.</p>
+        </div></div>
+    </div>
+    <p class="mb-4">Un élève peut participer à une seule épreuve. Pour figurer au palmarès de Versailles, il doit avoir participé aux deux.</p>
+
+    <section class="mb-4">
+        <h2 class="h4">Accéder à l'espace enseignant</h2>
+        <p>Lors de la première visite, demandez un lien personnel sur votre adresse académique, valable 24 heures. Depuis le portail, vous pouvez créer un compte facultatif pour vous connecter ensuite avec votre adresse et votre mot de passe.</p>
+        <p class="mb-0">Sans compte, vous pouvez continuer à demander un lien par courriel. En cas d'oubli du mot de passe, un nouveau lien permet de le redéfinir. Vos inscriptions restent associées à la même adresse académique.</p>
+    </section>
+
+    <section class="card border-primary mb-4">
+        <div class="card-header bg-white border-primary py-3"><h2 class="h4 text-primary mb-0">Concours officiel</h2></div>
+        <div class="card-body">
+            <h3 class="h5">Inscrire les élèves</h3>
+            <ol>
+                <li>Choisissez <strong>Inscrire un établissement</strong> et renseignez son code UAI.</li>
+                <li>Indiquez le nombre de candidats à l'écrit et le nombre d'équipes à l'épreuve pratique.</li>
+                <li>Validez, puis téléchargez les codes du concours (ZIP) : anonymats pour l'écrit et identifiants avec codes d'activation pour les équipes pratiques.</li>
+            </ol>
+            <p>Créez une inscription par établissement. Plusieurs enseignants d'un même lycée peuvent réaliser des inscriptions séparées ou se coordonner pour effectuer une inscription commune, portée par un seul enseignant.</p>
+            <details class="border rounded p-3 mb-3">
+                <summary class="fw-semibold">Modifier une inscription ou ajouter des équipes</summary>
+                <p class="mt-2 mb-2">Jusqu'à la date limite d'inscription, vous pouvez ajuster le nombre de candidats à l'écrit, ajouter des équipes pratiques ou supprimer entièrement une inscription. Chaque ajout d'équipes crée un nouveau groupe. Il n'est pas possible de supprimer des équipes pratiques individuellement ; les identifiants inutilisés peuvent rester tels quels.</p>
+                <p class="mb-0">Après une modification, téléchargez de nouveau les codes et utilisez la dernière version des fichiers.</p>
+            </details>
+            <div class="alert alert-warning">
+                <strong>Les codes du concours sont confidentiels.</strong> Ne communiquez les identifiants et codes d'activation aux élèves qu'au début de l'épreuve concernée. Ils sont distincts des codes d'entraînement.
+            </div>
+
+            <h3 class="h5">Associer l'écrit et la pratique</h3>
+            <p>Dans votre inscription, utilisez le bouton <strong>Associer les codes écrit et pratique</strong>. Lorsque la composition des équipes est connue, rattachez à chaque équipe les anonymats individuels des élèves ayant également participé à l'écrit, puis confirmez et enregistrez le tableau, même si certains codes restent sans équipe. Le statut apparaît dans le portail et le suivi des équipes. Cela permet le rapprochement des résultats sans transmettre les noms des élèves à la plateforme.</p>
+
+            <h3 class="h5">Le jour de l'épreuve</h3>
+            <ul class="mb-0">
+                <li>Remettez à chaque équipe son identifiant et son code d'activation ; elle choisit son mot de passe à la première connexion.</li>
+                <li>Dans <strong>Suivi des équipes et accès</strong>, consultez les débuts, échéances et exercices traités, ainsi que les jeux de test passés lorsque le retour est activé.</li>
+                <li>En cas de mot de passe oublié, réinitialisez l'accès de l'équipe et communiquez-lui son nouveau code d'activation. Ses soumissions et son chronomètre sont conservés.</li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="card border-success mb-4">
+        <div class="card-header bg-white border-success py-3"><h2 class="h4 text-success mb-0">Entraînement aux annales</h2></div>
+        <div class="card-body">
+            <p>Vous pouvez préparer vos élèves à tout moment, indépendamment de l'inscription au concours.</p>
+            <ol>
+                <li>Dans la rubrique dédiée, sélectionnez <strong>Générer des accès d'entraînement</strong> et indiquez le nombre d'équipes.</li>
+                <li>Téléchargez les codes d'entraînement (ZIP). Un même compte donne accès à toutes les annales disponibles dans votre espace.</li>
+                <li>Distribuez ces codes aux élèves dès que vous le souhaitez. Ils ne donnent pas accès au concours officiel.</li>
+            </ol>
+            <p class="mb-0">Le suivi des équipes permet également de consulter leur progression aux annales et de réinitialiser leurs accès.</p>
+        </div>
+    </section>
+
+    <p class="small text-muted mb-0">En cas de difficulté, contactez l'équipe organisatrice par les canaux habituels.</p>
+</div>
 {% endblock %}

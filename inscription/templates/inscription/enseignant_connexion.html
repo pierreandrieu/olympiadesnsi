@@ -1,0 +1,24 @@
+{% extends 'olympiadesnsi/base_extranet.html' %}
+{% load crispy_forms_filters %}
+{% block content %}
+<div class="container my-4" style="max-width: 650px;">
+    <h1 class="h2 mb-3">Connexion enseignant</h1>
+    <div class="card">
+        <div class="card-body p-4">
+            <form method="post">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {{ form.email|as_crispy_field }}
+                {{ form.password|as_crispy_field }}
+                <button class="btn btn-primary mt-2" type="submit">Me connecter</button>
+            </form>
+            <p class="mt-3 mb-0"><a href="{% url 'olympiades_demande_lien' %}?lien=1">Mot de passe oublié ? Recevoir un lien</a></p>
+        </div>
+    </div>
+    <div class="border rounded p-3 mt-3 bg-light">
+        <h2 class="h5">Première visite ou accès sans compte</h2>
+        <p>Recevez un lien personnel sur votre adresse académique. Vous pourrez ensuite créer un compte si vous le souhaitez.</p>
+        <a class="btn btn-outline-primary" href="{% url 'olympiades_demande_lien' %}?lien=1">Recevoir un lien par courriel</a>
+    </div>
+</div>
+{% endblock %}

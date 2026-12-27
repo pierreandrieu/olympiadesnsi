@@ -1,112 +1,81 @@
 {% extends 'olympiadesnsi/base_extranet.html' %}
+{% load tz %}
 
 {% block content %}
-    <div class="container my-4">
-
-        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
-            <div>
-                <h1 class="mb-1">Mots de passe élèves</h1>
-                <div class="text-muted">
-                    Email de contact : <strong>{{ email_enseignant }}</strong>
-                </div>
-            </div>
-
-            <div>
-                <a class="btn btn-outline-secondary"
-                   href="{% url 'olympiades_portail' token=token %}">
-                    Retour au portail
-                </a>
-            </div>
+<div class="container my-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="mb-1">Suivi des équipes</h1>
+            <p class="text-muted mb-0">{{ epreuve.nom }} · {{ email_enseignant }}</p>
         </div>
-
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} mb-3">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-
-        <div class="alert alert-info small">
-            Réinitialiser un mot de passe supprime le mot de passe actuel.
-            Après la réinitialisation, téléchargez de nouveau le ZIP depuis le portail et communiquez le nouveau code personnel à l’équipe.
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary" href="{% url 'olympiades_guide_portail' token=token %}">Guide enseignant</a>
+            <a class="btn btn-outline-primary" href="{% url 'olympiades_mots_de_passe' token=token %}">Actualiser</a>
+            <a class="btn btn-outline-secondary" href="{% url 'olympiades_portail' token=token %}">Retour au portail</a>
         </div>
-
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white">
-                <h2 class="h5 mb-0">Olympiades (épreuve pratique)</h2>
-            </div>
-            <div class="card-body">
-                {% if users_olympiades %}
-                    <div class="table-responsive">
-                        <table class="table align-middle mb-0">
-                            <thead>
-                            <tr>
-                                <th>Username</th>
-                                <th class="text-end">Action</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {% for u in users_olympiades %}
-                                <tr>
-                                    <td class="fw-semibold">{{ u.username }}</td>
-                                    <td class="text-end">
-                                        <form method="post"
-                                              action="{% url 'olympiades_reset_mot_de_passe' token=token user_id=u.id %}"
-                                              class="d-inline">
-                                            {% csrf_token %}
-                                            <button type="submit" class="btn btn-outline-danger btn-sm">
-                                                Réinitialiser
-                                            </button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% else %}
-                    <div class="text-muted small">Aucun compte olympiades trouvé pour cet email.</div>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="card shadow-sm">
-            <div class="card-header bg-white">
-                <h2 class="h5 mb-0">Annales</h2>
-            </div>
-            <div class="card-body">
-                {% if users_annales %}
-                    <div class="table-responsive">
-                        <table class="table align-middle mb-0">
-                            <thead>
-                            <tr>
-                                <th>Username</th>
-                                <th class="text-end">Action</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {% for u in users_annales %}
-                                <tr>
-                                    <td class="fw-semibold">{{ u.username }}</td>
-                                    <td class="text-end">
-                                        <form method="post"
-                                              action="{% url 'olympiades_reset_mot_de_passe' token=token user_id=u.id %}"
-                                              class="d-inline">
-                                            {% csrf_token %}
-                                            <button type="submit" class="btn btn-outline-danger btn-sm">
-                                                Réinitialiser
-                                            </button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% else %}
-                    <div class="text-muted small">Aucun compte annales trouvé pour cet email.</div>
-                {% endif %}
-            </div>
-        </div>
-
     </div>
+
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-4"><div class="border rounded bg-light p-3 h-100">
+            <div class="fs-3 fw-bold">{{ nb_equipes }}</div>Équipes inscrites
+        </div></div>
+        <div class="col-4"><div class="border rounded bg-light p-3 h-100">
+            <div class="fs-3 fw-bold">{{ nb_demarre }}</div>Épreuve commencée
+        </div></div>
+        <div class="col-4"><div class="border rounded bg-light p-3 h-100">
+            <div class="fs-3 fw-bold">{{ nb_termine }}</div>Épreuve terminée
+        </div></div>
+    </div>
+    <p class="small text-muted">Un exercice traité a fait l’objet d’au moins une soumission. Les jeux de test passés sont calculés à partir de la dernière soumission, uniquement pour les exercices dont l’indicateur de réussite est activé. Ils ne constituent pas une note du jury. La fin indiquée est l’échéance de l’équipe, et non son heure de déconnexion.</p>
+    <p class="small text-muted">La première connexion est enregistrée à partir de la mise en service de ce suivi ; les connexions antérieures ne sont pas reconstituées.</p>
+
+    <h2 class="h4 text-primary">Concours officiel</h2>
+    <div class="alert alert-warning py-2">Les identifiants du concours sont confidentiels jusqu'au début de l'épreuve. Les réponses et programmes des élèves ne sont pas accessibles depuis ce portail.</div>
+    {% if inscriptions %}
+        <section class="border rounded bg-white p-3 mb-3">
+            <h3 class="h5">Association des codes écrit et pratique</h3>
+            {% for ins in inscriptions %}
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 border-top">
+                    <div>{{ ins.etablissement.nom }} · {% include 'inscription/_statut_associations.html' %}</div>
+                    {% if ins.nb_candidats_ecrit and ins.nb_equipes_pratique_total %}
+                        <a class="btn btn-outline-primary btn-sm" href="{% url 'olympiades_associer_codes' token=token inscription_id=ins.id %}">Associer les codes</a>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+    {% include 'inscription/_suivi_epreuve.html' with bloc=pratique afficher_acces=True %}
+
+    <h2 class="h4 mt-4 text-success">Entraînement aux annales</h2>
+    {% for bloc in annales_suivi %}
+        {% include 'inscription/_suivi_epreuve.html' with bloc=bloc afficher_acces=False %}
+    {% empty %}
+        <p class="text-muted">Aucune équipe inscrite aux annales disponibles.</p>
+    {% endfor %}
+
+    {% if comptes_annales %}
+        <div class="card mb-4">
+            <div class="card-header bg-white"><h2 class="h5 mb-0">Accès aux annales</h2></div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Équipe</th><th>Première connexion enregistrée</th><th>Dernière connexion</th><th>Accès</th></tr></thead>
+                    <tbody>
+                    {% for ligne in comptes_annales %}
+                        <tr>
+                            <th scope="row">{{ ligne.username }}</th>
+                            <td>{{ ligne.premiere_connexion|localtime|date:"d/m/Y H:i"|default:"—" }}</td>
+                            <td>{{ ligne.derniere_connexion|localtime|date:"d/m/Y H:i"|default:"—" }}</td>
+                            <td>{% include 'inscription/_acces_equipe.html' %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+</div>
 {% endblock %}

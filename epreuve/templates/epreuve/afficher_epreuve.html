@@ -17,6 +17,10 @@
 {% block attributs_body %}
     data-un-par-un="{{ epreuve.exercices_un_par_un|yesno:'true,false' }}"
     data-lecture-seule="{{ lecture_seule|yesno:'true,false' }}"
+    {% if not lecture_seule and request.user.is_authenticated %}
+        data-brouillon-equipe="{{ request.user.pk }}"
+        data-brouillon-epreuve="{{ epreuve.pk }}"
+    {% endif %}
 {% endblock %}
 
 

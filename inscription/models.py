@@ -26,6 +26,22 @@ class InscripteurExterne(models.Model):
         return self.email
 
 
+class CompteEnseignant(models.Model):
+    """Compte facultatif, lié à une identité académique déjà vérifiée par courriel."""
+
+    inscripteur = models.OneToOneField(
+        InscripteurExterne, on_delete=models.CASCADE, related_name="compte_enseignant",
+    )
+    utilisateur = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="compte_enseignant",
+    )
+    email_connexion = models.EmailField(max_length=constantes.MAX_TAILLE_NOM, unique=True)
+    date_creation = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.inscripteur_id
+
+
 class InscriptionExterne(models.Model):
     inscripteur = models.ForeignKey(
         "inscription.InscripteurExterne",
@@ -50,7 +66,7 @@ class InscriptionExterne(models.Model):
         indexes = [models.Index(fields=["inscripteur"])]
 
     def __str__(self) -> str:
-        return f"{self.inscripteur_id} - {self.epreuve_id} - {self.token}"
+        return f"{self.inscripteur_id} - épreuve {self.epreuve_id} - lien {self.pk}"
 
 
 # ---------------------------------------------------------------------
@@ -130,6 +146,7 @@ class InscriptionOlympiades(models.Model):
         help_text="Nombre d'équipes pour l'épreuve pratique (1 à 3 élèves).",
     )
 
+    associations_confirmees_le = models.DateTimeField(null=True, blank=True, editable=False)
     date_creation = models.DateTimeField(auto_now_add=True)
     date_maj = models.DateTimeField(auto_now=True)
 

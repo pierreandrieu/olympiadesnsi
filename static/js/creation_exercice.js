@@ -32,7 +32,9 @@ document.addEventListener('DOMContentLoaded', function () {
     separateurResultatsInput.addEventListener('input', updateCounts);
 
     checkboxAvecJeuDeTest.addEventListener('change', function () {
-        retourEnDirect.checked = false;
+        // Activer le retour par défaut lors de l’ajout d’un jeu de test.
+        // Le rédacteur reste libre de le décocher ensuite.
+        retourEnDirect.checked = checkboxAvecJeuDeTest.checked;
         retourEnDirect.disabled = !checkboxAvecJeuDeTest.checked;
         elementsAvecHiddenJDT.forEach(function (element) {
             element.classList.toggle('hiddenjdt', !checkboxAvecJeuDeTest.checked);

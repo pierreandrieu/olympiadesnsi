@@ -1,4 +1,5 @@
-export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDefaut = "") {
+export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDefaut = "",
+    brouillon = null, lireCodeServeur = () => codeParDefaut) {
     const bloc = document.createElement("div");
     bloc.className = "testeur-python mt-3 p-2 border rounded bg-light";
 
@@ -14,7 +15,7 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
         "<strong>Important :</strong> lorsque vous enregistrez et testez votre solution, <strong>le code et la sortie de la dernière exécution réussie sont enregistrés</strong>.<br>" +
         "Pour que votre réponse enregistrée soit considérée comme juste, <strong>seule la bonne réponse doit apparaître en sortie de la console.</strong> " +
         "Vous pouvez donc faire autant de <code>print()</code> que vous voulez pour vos tests, mais assurez-vous de n’afficher que la réponse attendue au moment de soumettre." +
-        "<br>Vous pouvez également sauvegarder votre travail non fini pour en conserver une sauvegarde et ne pas avoir à tout réécrire en cas de nécessité de recharger la page.";
+        (brouillon ? "<br>Avant chaque exécution, le code est aussi conservé dans cet onglet : vous pourrez le retrouver après un rechargement. Ce brouillon local ne remplace pas la soumission." : "");
     bloc.appendChild(sousTitre);
 
     const editorElement = document.createElement("textarea");
@@ -106,7 +107,11 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
     });
 
     const codeNettoye = codeParDefaut.replace(/\u200B/g, '');
-    editor.setValue(codeNettoye);
+    const brouillonExistant = brouillon?.lire();
+    const restaureAutomatiquement = brouillonExistant &&
+        brouillonExistant.reference === codeParDefaut &&
+        brouillonExistant.code !== codeParDefaut;
+    editor.setValue(restaureAutomatiquement ? brouillonExistant.code : codeNettoye);
 
     setTimeout(() => {
         editor.refresh();
@@ -120,6 +125,27 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
     bouton.style.marginTop = "10px";
     bloc.appendChild(bouton);
 
+    const statutBrouillon = document.createElement("p");
+    statutBrouillon.className = "small text-muted mb-2";
+    statutBrouillon.setAttribute("role", "status");
+    if (brouillon) bloc.appendChild(statutBrouillon);
+    if (restaureAutomatiquement) {
+        statutBrouillon.textContent = "Brouillon local restauré. Exécutez à nouveau le code avant de soumettre.";
+    } else if (brouillonExistant && brouillonExistant.code !== codeParDefaut) {
+        // Si le serveur a changé depuis le brouillon, aucun écrasement silencieux.
+        const restaurer = document.createElement("button");
+        restaurer.type = "button";
+        restaurer.className = "btn btn-sm btn-outline-primary mb-2";
+        restaurer.textContent = "Restaurer le brouillon de cet onglet";
+        statutBrouillon.textContent = "Une autre version existe dans cet onglet.";
+        restaurer.addEventListener("click", () => {
+            editor.setValue(brouillonExistant.code);
+            statutBrouillon.textContent = "Brouillon restauré. Exécutez à nouveau le code avant de soumettre.";
+            restaurer.remove();
+        });
+        bloc.appendChild(restaurer);
+    }
+
     const arreter = document.createElement("button");
     arreter.type = "button";
     arreter.textContent = "Interrompre";
@@ -130,7 +156,7 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
     const resultat = document.createElement("pre");
     resultat.className = "output-result py-2 px-3 bg-white border rounded";
     resultat.style.minHeight = "2em";
-    resultat.textContent = reponseParDefaut || "";
+    resultat.textContent = restaureAutomatiquement ? "" : (reponseParDefaut || "");
     bloc.appendChild(resultat);
 
     const diagnostic = document.createElement("pre");
@@ -143,7 +169,7 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
     let delai = null;
     let ligneErreur = null;
     let codeExecute = codeNettoye;
-    let executionValide = Boolean(reponseParDefaut);
+    let executionValide = !restaureAutomatiquement && Boolean(reponseParDefaut);
 
     // Les données soumises ne dépendent plus du texte du diagnostic.
     bloc.lireCodePython = () => editor.getValue().replace(/\u200B/g, "");
@@ -178,6 +204,12 @@ export function ajouterTesteurPython(container, codeParDefaut = "", reponseParDe
         executionValide = false;
         resultat.textContent = "";
         codeExecute = bloc.lireCodePython();
+        if (brouillon) {
+            const conserve = brouillon.conserver(codeExecute, lireCodeServeur());
+            statutBrouillon.textContent = conserve
+                ? "Code conservé dans cet onglet."
+                : "Sauvegarde locale indisponible. Soumettez votre travail pour le conserver sur le serveur.";
+        }
         bouton.disabled = true;
         arreter.disabled = false;
         try {

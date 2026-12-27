@@ -18,6 +18,7 @@ from inscription.models import (
 )
 from participants.models import GroupeParticipant
 from inscription.utils import save_users
+from login.activation import comptes_equipes
 from olympiadesnsi import settings
 
 
@@ -217,9 +218,13 @@ def modifier_inscription_olympiades(
 ) -> None:
     """Met à jour l'écrit et ajoute les équipes en repartant du total enregistré."""
     inscription = InscriptionOlympiades.objects.select_for_update().get(pk=inscription_id)
+    if inscription.nb_candidats_ecrit != nb_candidats_ecrit or nb_equipes_a_ajouter:
+        inscription.associations_confirmees_le = None
     inscription.nb_candidats_ecrit = nb_candidats_ecrit
     inscription.nb_equipes_pratique += nb_equipes_a_ajouter
-    inscription.save(update_fields=["nb_candidats_ecrit", "nb_equipes_pratique", "date_maj"])
+    inscription.save(update_fields=[
+        "nb_candidats_ecrit", "nb_equipes_pratique", "date_maj", "associations_confirmees_le",
+    ])
 
     _ajuster_ecrit_et_ajouter_groupe_pratique(inscription, nb_equipes_a_ajouter)
 
@@ -402,58 +407,33 @@ class ComptesResetables:
         return ids
 
 
-def _users_du_groupe(groupe: GroupeParticipant) -> QuerySet[User]:
-    """
-    Retourne les utilisateurs du groupe (QuerySet[User]) via la méthode existante `participants()`.
-    On repasse par id__in pour obtenir un QuerySet (utile pour trier/filtrer côté DB).
-    """
-    ids = [u.id for u in groupe.participants()]
-    return User.objects.filter(id__in=ids)
+def groupes_portail(*, epreuve_source: Epreuve, email_enseignant: str):
+    """Les groupes explicitement rattachés aux inscriptions de cet enseignant."""
+    pratiques = GroupeParticipant.objects.filter(
+        inscriptions_olympiades_associees__inscription__epreuve=epreuve_source,
+        inscriptions_olympiades_associees__inscription__email_enseignant=email_enseignant,
+        inscriptions_olympiades_associees__type_groupe=InscriptionOlympiadesGroupe.TYPE_OLYMPIADES,
+    )
+    annales = GroupeParticipant.objects.filter(
+        inscriptions_annales_associees__epreuve=epreuve_source,
+        inscriptions_annales_associees__email_enseignant=email_enseignant,
+    )
+    return pratiques, annales
 
 
 def lister_comptes_resetables(*, epreuve_source: Epreuve, email_enseignant: str) -> ComptesResetables:
-    """
-    Calcule la liste des comptes que l'enseignant (identifié par email_enseignant + epreuve_source)
-    est autorisé à réinitialiser.
-
-    - Olympiades : tous les groupes pratiques rattachés aux inscriptions de ce prof.
-    - Annales : tous les groupes rattachés à InscriptionAnnales (epreuve_source + email).
-
-    Returns:
-        ComptesResetables: listes triées de User.
-    """
-    # --- Olympiades (pratique) ---
-    inscriptions_olympiades = (
-        InscriptionOlympiades.objects
-        .filter(epreuve=epreuve_source, email_enseignant=email_enseignant)
-        .prefetch_related("groupes_associes__groupe")
+    pratiques, annales = groupes_portail(
+        epreuve_source=epreuve_source, email_enseignant=email_enseignant,
     )
 
-    users_olympiades_qs: QuerySet[User] = User.objects.none()
-    for ins in inscriptions_olympiades:
-        liens = ins.groupes_associes.filter(type_groupe=InscriptionOlympiadesGroupe.TYPE_OLYMPIADES).select_related(
-            "groupe")
-        for lien in liens:
-            users_olympiades_qs = users_olympiades_qs.union(_users_du_groupe(lien.groupe))
+    def utilisateurs(groupes):
+        return list(comptes_equipes().filter(appartenances__groupe__in=groupes)
+                    .distinct().order_by("username"))
 
-    users_olympiades: List[User] = list(users_olympiades_qs.order_by("username"))
-
-    # --- Annales ---
-    inscription_annales = (
-        InscriptionAnnales.objects
-        .filter(epreuve=epreuve_source, email_enseignant=email_enseignant)
-        .prefetch_related("groupes_associes")
-        .first()
+    return ComptesResetables(
+        users_olympiades=utilisateurs(pratiques),
+        users_annales=utilisateurs(annales),
     )
-
-    users_annales_qs: QuerySet[User] = User.objects.none()
-    if inscription_annales is not None:
-        for groupe in inscription_annales.groupes_associes.all():
-            users_annales_qs = users_annales_qs.union(_users_du_groupe(groupe))
-
-    users_annales: List[User] = list(users_annales_qs.order_by("username"))
-
-    return ComptesResetables(users_olympiades=users_olympiades, users_annales=users_annales)
 
 
 def _anonymats_actifs_de_l_inscription(*, inscription: InscriptionOlympiades) -> QuerySet[AnonymatEpreuveEcrite]:

@@ -1,6 +1,6 @@
 from django.urls import path
 from . import views
-from . import views_olympiades
+from . import views_olympiades, views_enseignants
 
 urlpatterns = [
     path("confirmation-envoi/", views.confirmation_envoi_lien_email, name="confirmation_envoi_lien_email"),
@@ -16,6 +16,7 @@ urlpatterns = [
     ),
     # Olympiades
     path("olympiades/guide/", views_olympiades.olympiades_guide, name="olympiades_guide"),
+    path("olympiades/<str:token>/guide/", views_olympiades.olympiades_guide_portail, name="olympiades_guide_portail"),
     path(
         "olympiades/infos-etablissement/",
         views_olympiades.olympiades_infos_etablissement,
@@ -23,6 +24,9 @@ urlpatterns = [
     ),
 
     path("olympiades/demande-lien/", views_olympiades.olympiades_demande_lien, name="olympiades_demande_lien"),
+    path("olympiades/connexion/", views_enseignants.connexion_enseignant, name="olympiades_connexion_enseignant"),
+    path("olympiades/deconnexion/", views_enseignants.deconnexion_enseignant, name="olympiades_deconnexion_enseignant"),
+    path("olympiades/<str:token>/compte/", views_enseignants.definir_compte_enseignant, name="olympiades_definir_compte_enseignant"),
     path("olympiades/<str:token>/", views_olympiades.olympiades_portail, name="olympiades_portail"),
     path(
         "olympiades/<str:token>/inscription/<int:inscription_id>/zip/",

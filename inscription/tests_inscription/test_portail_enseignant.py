@@ -109,8 +109,8 @@ class PortailEnseignantTests(TestCase):
                 )
 
         reponse = self.client.get(reverse("olympiades_portail", args=[self.lien.token]))
-        self.assertContains(reponse, "Pratique 1")
-        self.assertContains(reponse, "(2 équipes)")
+        self.assertNotContains(reponse, "Pratique 1")
+        self.assertContains(reponse, "Groupe 1 : 2 équipes")
 
     def test_zip_annales_en_deux_requetes_et_csv_par_lot(self):
         with self.assertNumQueries(2):

@@ -5,38 +5,23 @@
 
 {% block content %}
     <div class="container my-4">
-        <h1 class="mb-3">Inscriptions Olympiades 2027</h1>
-
-        <p>Cette page est destinée aux établissements et aux enseignants de NSI.</p>
-
-        <div class="alert alert-info">
-            <p class="mb-2">
-                Ce formulaire permet de générer un <strong>lien personnel valable 24&nbsp;heures</strong>,
-                donnant accès à un <strong>portail d’inscription</strong> destiné aux professeurs de NSI
-                ou représentants d’établissement. Le portail permet de :
-            </p>
-            <ul class="mb-0">
-                <li>procéder à une <strong>nouvelle inscription</strong> aux Olympiades de NSI&nbsp;;</li>
-                <li>
-                    <strong>consulter et modifier</strong> une inscription déjà effectuée
-                    (<em>à condition d’utiliser le même email que lors de l’inscription initiale</em>).
-                </li>
-            </ul>
+        <h1 class="h2 mb-3">Accéder à l'espace enseignant</h1>
+        <div class="border rounded bg-white p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <h2 class="h5 mb-1">Vous avez déjà un compte ?</h2>
+                <p class="text-muted mb-0">Connectez-vous directement avec votre adresse académique et votre mot de passe.</p>
+            </div>
+            <a class="btn btn-primary" href="{% url 'olympiades_connexion_enseignant' %}?changer=1">Me connecter</a>
         </div>
-
+        <h2 class="h4 mb-2">Accéder par lien personnel</h2>
+        <p>Première visite, mot de passe oublié ou accès sans compte : recevez un lien valable 24 heures par courriel. Vous pourrez ensuite créer un compte, sans obligation.</p>
 
         {% if messages %}
             {% for message in messages %}
                 <div class="alert alert-{{ message.tags }}">{{ message }}</div>
             {% endfor %}
         {% endif %}
-        <br>
-        <br>
-        <a href="{% url 'olympiades_guide' %}" target="_blank" rel="noopener">
-            Guide pour les inscriptions
-        </a>
-        <br>
-        <br>
+        <p><a href="{% url 'olympiades_guide' %}" target="_blank" rel="noopener">Guide pour les inscriptions</a></p>
 
         {# Message d'erreur JS #}
         <div id="error-message" class="alert alert-warning" style="display:none;"></div>

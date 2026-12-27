@@ -6,6 +6,7 @@
     <a class="btn btn-outline-secondary mb-3" href="{% url 'olympiades_portail' token=token %}">
         Retour au portail
     </a>
+    <a class="btn btn-outline-secondary mb-3" href="{% url 'olympiades_mots_de_passe' token=token %}">Suivi des équipes</a>
     <h1 class="h3">Associer les codes de l’écrit et du pratique</h1>
     <p class="text-muted">{{ inscription.etablissement.nom }} · {{ inscription.code_uai }}</p>
 
@@ -16,6 +17,8 @@
 
     <p>Glissez les codes entre les équipes et la zone « Codes sans équipe ».
         Une équipe peut recevoir jusqu’à {{ taille_max_equipe }} codes. Les codes et les équipes peuvent rester sans association.</p>
+    <p>Lorsque vous avez terminé, confirmez le tableau, même si des codes restent sans équipe.</p>
+    {% if inscription.associations_confirmees_le %}<p class="text-success">Tableau confirmé le {{ inscription.associations_confirmees_le|date:"d/m/Y à H:i" }}.</p>{% endif %}
     <p class="small text-muted">Cette page enregistre uniquement les codes. Gardez à part la correspondance avec les noms des élèves.</p>
 
     <noscript><p class="alert alert-warning">Activez JavaScript pour déplacer les codes et enregistrer le tableau.</p></noscript>
@@ -59,7 +62,7 @@
             </div>
         </div>
 
-        <button type="submit" class="btn btn-primary mt-3" data-enregistrer disabled>Enregistrer les associations</button>
+        <button type="submit" class="btn btn-primary mt-3" data-enregistrer disabled>Confirmer et enregistrer les associations</button>
     </form>
 </div>
 {% endblock %}

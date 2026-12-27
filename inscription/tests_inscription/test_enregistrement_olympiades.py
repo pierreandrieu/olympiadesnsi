@@ -153,3 +153,31 @@ class EnregistrementOlympiadesTests(TestCase):
             ).nb_participants_associes,
             1,
         )
+
+    def test_deux_enseignants_du_meme_etablissement_independants(self):
+        self.assertEqual(self.creer(equipes=1).status_code, 302)
+        premiere = InscriptionOlympiades.objects.get()
+        professeur = InscripteurExterne.objects.create(email="autre@example.org")
+        self.lien = InscriptionExterne.objects.create(
+            epreuve=self.epreuve, inscripteur=professeur, token="deuxieme-lien",
+        )
+        self.assertEqual(self.creer(equipes=1).status_code, 302)
+        seconde = InscriptionOlympiades.objects.get(email_enseignant=professeur.email)
+        self.assertEqual(premiere.etablissement_id, seconde.etablissement_id)
+        self.assertEqual(self.anonymats(premiere), [1, 2])
+        self.assertEqual(self.anonymats(seconde), [3, 4])
+        self.assertFalse(premiere.groupes_associes.filter(
+            pk__in=seconde.groupes_associes.values("pk"),
+        ).exists())
+
+    def test_modification_effectifs_invalide_confirmation(self):
+        self.assertEqual(self.creer(equipes=1).status_code, 302)
+        inscription = InscriptionOlympiades.objects.get()
+        inscription.associations_confirmees_le = timezone.now()
+        inscription.save(update_fields=["associations_confirmees_le"])
+        self.assertEqual(self.modifier(inscription, nb_candidats=2, equipes=0).status_code, 302)
+        inscription.refresh_from_db()
+        self.assertIsNotNone(inscription.associations_confirmees_le)
+        self.assertEqual(self.modifier(inscription, nb_candidats=3, equipes=0).status_code, 302)
+        inscription.refresh_from_db()
+        self.assertIsNone(inscription.associations_confirmees_le)

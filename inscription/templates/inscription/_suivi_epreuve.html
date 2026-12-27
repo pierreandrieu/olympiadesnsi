@@ -1,0 +1,40 @@
+{% load tz %}
+<div class="card mb-3">
+    <div class="card-header bg-white"><h2 class="h5 mb-0">{{ bloc.epreuve.nom }}</h2></div>
+    {% if bloc.lignes %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr>
+                    <th>Équipe</th>
+                    {% if afficher_acces %}<th>Connexions</th>{% endif %}
+                    <th>Début</th><th>Échéance</th><th>État</th>
+                    <th>Traités</th><th>Jeux de test passés</th>
+                    {% if afficher_acces %}<th>Accès</th>{% endif %}
+                </tr></thead>
+                <tbody>
+                    {% for ligne in bloc.lignes %}
+                        <tr>
+                            <th scope="row">{{ ligne.username }}
+                                {% if afficher_acces and ligne.groupes %}<div class="small fw-normal text-muted">{{ ligne.groupes }}</div>{% endif %}
+                            </th>
+                            {% if afficher_acces %}
+                                <td class="small text-nowrap">
+                                    <div>1re : {{ ligne.premiere_connexion|localtime|date:"d/m/Y H:i"|default:"—" }}</div>
+                                    <div class="text-muted">Dernière : {{ ligne.derniere_connexion|localtime|date:"d/m/Y H:i"|default:"—" }}</div>
+                                </td>
+                            {% endif %}
+                            <td>{{ ligne.debut|localtime|date:"d/m/Y H:i"|default:"—" }}</td>
+                            <td>{{ ligne.fin|localtime|date:"d/m/Y H:i"|default:"—" }}</td>
+                            <td>{{ ligne.etat }}</td>
+                            <td>{{ ligne.traites }} / {{ ligne.total }}</td>
+                            <td>{% if bloc.nb_tests_visibles %}{{ ligne.tests_passes }} / {{ bloc.nb_tests_visibles }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                            {% if afficher_acces %}<td>{% include 'inscription/_acces_equipe.html' %}</td>{% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted p-3 mb-0">Aucune équipe inscrite.</p>
+    {% endif %}
+</div>
