@@ -29,3 +29,4 @@ cache_django_charge/
 # Dépendances de construction et ancien prototype de console publique
 node_modules/
 static/console_annale/pyodide/
+*_dev.*

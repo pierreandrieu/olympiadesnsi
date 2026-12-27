@@ -1,18 +1,29 @@
-django~=5.2.8
-django-allauth~=0.60.1
-django-simple-captcha~=0.6.0
+# Framework
+django~=5.2.20
+
+# Configuration
 python-decouple~=3.8
-python-dotenv~=1.0.0
-django-debug-toolbar~=4.2.0
-psycopg2-binary~=2.9.11
-django-ratelimit~=4.1.0
-whitenoise~=6.6.0
-sqlalchemy~=2.0.25
-django-crispy-forms~=2.1
-crispy-bootstrap5~=2024.2
-hashids~=1.3
-django_extensions
-pytest
-gunicorn>=25.3
+python-dotenv~=1.2.5
+
+# Base de données et cache
+psycopg2-binary~=2.9.13
 redis~=7.0
-nh3>=0.3.2,<0.4
+
+# Sécurité
+django-simple-captcha~=0.8.0
+django-ratelimit~=4.1.0
+nh3~=0.3.8
+
+# Formulaires
+django-crispy-forms~=2.7.0
+crispy-bootstrap5==2026.9
+
+# Ressources statiques
+whitenoise~=6.12.0
+
+# Serveur
+gunicorn~=27.0.1
+
+# Utilitaires
+hashids~=1.3.1
+django-extensions~=4.1.0
