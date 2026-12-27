@@ -71,6 +71,13 @@ CSRF_FAILURE_VIEW = "olympiadesnsi.views.erreur_csrf"
 LOGGING = construire_logging(DEBUG)
 OLYMPIADES_DATE_LIMITE_INSCRIPTION_STR = os.getenv("OLYMPIADES_DATE_LIMITE_INSCRIPTION_STR", "").strip()
 
+# Protection contre les connexions HTTP non sécurisées.
+SECURE_HSTS_SECONDS = 0 if DEBUG else config(
+    "SECURE_HSTS_SECONDS", default=0, cast=int
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
+
 def _parser_date_limite_inscription():
     if not OLYMPIADES_DATE_LIMITE_INSCRIPTION_STR:
         return None
