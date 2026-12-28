@@ -72,10 +72,31 @@ class Epreuve(models.Model):
 
     @classmethod
     def pour_liste_organisateur(cls, organisateur: User) -> QuerySet["Epreuve"]:
+        # Chaque compteur est indépendant : pas de produit cartésien entre les
+        # exercices et les inscriptions, ni de requête supplémentaire par épreuve.
+        def compteur(relation, **options):
+            return models.Subquery(
+                cls.objects.filter(pk=models.OuterRef("pk"))
+                .order_by()
+                .values("pk")
+                .annotate(total=models.Count(relation, **options))
+                .values("total"),
+                output_field=models.IntegerField(),
+            )
+
         return (
             cls.pour_comite(organisateur)
             .select_related("referent")
-            .only("id", "nom", "referent__username")
+            .only("id", "nom", "referent__username", "date_debut", "date_fin",
+                  "temps_limite", "duree", "inscription_externe")
+            .annotate(
+                nombre_exercices=compteur("exercices"),
+                nombre_equipes_inscrites=compteur("participant_entries"),
+                nombre_equipes_demarre=compteur(
+                    "participant_entries",
+                    filter=Q(participant_entries__debut_epreuve__isnull=False),
+                ),
+            )
             .order_by("-pk")
         )
 

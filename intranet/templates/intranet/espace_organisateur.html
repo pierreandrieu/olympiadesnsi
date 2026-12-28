@@ -1,4 +1,10 @@
 {% extends "olympiadesnsi/base_organisateur.html" %}
+{% load static %}
+
+{% block prescripts %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/espace_jury.css' %}?v={{ STATIC_VERSION }}">
+{% endblock %}
 
 {% block bootstrap_js %}
     {% include 'olympiadesnsi/bootstrap_js.html' %}
@@ -7,62 +13,103 @@
 {% block title %}Mes épreuves{% endblock %}
 
 {% block content %}
-<main class="container py-4">
+<main class="container py-4 espace-jury">
     {% for message in messages %}
         <div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>
     {% endfor %}
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="jury-entete d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <h1 class="mb-0">Mes épreuves</h1>
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-outline-secondary" href="{% url 'groupes_organisateur' %}">Mes groupes</a>
-            <a class="btn btn-outline-primary" href="{% url 'importer_epreuve_json' %}">Importer un JSON</a>
+            <a class="btn btn-outline-primary" href="{% url 'importer_epreuve_json' %}">Importer une épreuve</a>
             <a class="btn btn-primary" href="{% url 'creer_epreuve' %}">Créer une épreuve</a>
         </div>
     </div>
 
-    <ul class="list-group">
+    <ul class="jury-liste list-unstyled">
         {% for epreuve in epreuves %}
             {% with hash_epreuve=epreuve.hashid %}
-            <li class="list-group-item d-flex justify-content-between align-items-center gap-3 py-3">
-                <div class="text-break">
-                    <div class="fw-semibold">{{ epreuve.nom }}</div>
-                    <div class="small text-body-secondary">Référent · {{ epreuve.referent.username }}</div>
+            <li class="jury-epreuve{% if epreuve.pk == olympiades_epreuve_id %} jury-epreuve-reference{% endif %}">
+                <div class="jury-identite">
+                    <div class="jury-etiquettes">
+                        {% if epreuve.pas_commencee %}
+                            <span class="jury-statut jury-a-venir">À venir</span>
+                        {% elif epreuve.est_close %}
+                            <span class="jury-statut jury-close">Terminée</span>
+                        {% else %}
+                            <span class="jury-statut jury-ouverte">Ouverte</span>
+                        {% endif %}
+                        {% if epreuve.pk == olympiades_epreuve_id %}
+                            <span class="jury-reference">Session de référence</span>
+                        {% endif %}
+                    </div>
+                    <h2 class="jury-nom">{{ epreuve.nom }}</h2>
+                    <p class="jury-dates mb-1">
+                        Du {{ epreuve.date_debut|date:"d/m/Y à H:i" }}
+                        au {{ epreuve.date_fin|date:"d/m/Y à H:i" }}
+                    </p>
+                    <p class="jury-meta mb-0">
+                        {% if epreuve.temps_limite %}
+                            {% if epreuve.duree %}{{ epreuve.duree }} min{% else %}Durée limitée{% endif %}
+                        {% else %}
+                            Sans chronomètre
+                        {% endif %}
+                        · {% if epreuve.inscription_externe %}Inscriptions externes autorisées{% else %}Inscriptions externes désactivées{% endif %}
+                        · Référent : {{ epreuve.referent.username }}
+                    </p>
                 </div>
 
-                <div class="dropdown flex-shrink-0">
-                    <button class="btn btn-outline-primary dropdown-toggle" type="button"
-                            id="actions-{{ epreuve.pk }}" data-bs-toggle="dropdown" aria-expanded="false">
-                        Gérer<span class="visually-hidden"> {{ epreuve.nom }}</span>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actions-{{ epreuve.pk }}">
-                        <li><a class="dropdown-item" href="{% url 'visualiser_epreuve' hash_epreuve %}">Voir l’épreuve</a></li>
-                        <li><a class="dropdown-item" href="{% url 'editer_epreuve' hash_epreuve %}">Modifier les paramètres</a></li>
-                        <li><a class="dropdown-item" href="{% url 'gerer_epreuve' hash_epreuve 'exercices' %}">Gérer les exercices</a></li>
-                        <li><a class="dropdown-item" href="{% url 'gerer_epreuve' hash_epreuve 'groupes' %}">Gérer les groupes inscrits</a></li>
-                        <li><a class="dropdown-item" href="{% url 'gerer_epreuve' hash_epreuve 'comite' %}">Gérer le comité</a></li>
-                        <li><a class="dropdown-item" href="{% url 'rendus_participants' hash_epreuve %}">Corriger les rendus</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
-                            <form method="post" action="{% url 'copier_epreuve' hash_epreuve %}">
-                                {% csrf_token %}
-                                <button type="submit" class="dropdown-item">Copier l’épreuve</button>
-                            </form>
-                        </li>
-                        <li><a class="dropdown-item" href="{% url 'exporter_epreuve' hash_epreuve %}">Exporter l’épreuve (JSON)</a></li>
-                        {% if epreuve.pk == olympiades_epreuve_id %}
-                            <li><a class="dropdown-item" href="{% url 'exporter_inscriptions_olympiades_csv' %}">Exporter les inscriptions (CSV)</a></li>
-                        {% endif %}
-                        {% if request.user.pk == epreuve.referent_id %}
+                <dl class="jury-chiffres">
+                    <div>
+                        <dt>Exercice{{ epreuve.nombre_exercices|pluralize }}</dt>
+                        <dd>{{ epreuve.nombre_exercices }}</dd>
+                    </div>
+                    <div>
+                        <dt>Équipes inscrites</dt>
+                        <dd>{{ epreuve.nombre_equipes_inscrites }}</dd>
+                    </div>
+                    <div>
+                        <dt>Équipes ayant démarré</dt>
+                        <dd>{{ epreuve.nombre_equipes_demarre }}</dd>
+                    </div>
+                </dl>
+
+                <div class="jury-actions">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'visualiser_epreuve' hash_epreuve %}">Voir le sujet</a>
+                    <a class="btn btn-sm btn-primary" href="{% url 'rendus_participants' hash_epreuve %}">Corriger les rendus</a>
+                    <div class="dropdown flex-shrink-0">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
+                                id="actions-{{ epreuve.pk }}" data-bs-toggle="dropdown" aria-expanded="false">
+                            Gérer<span class="visually-hidden"> {{ epreuve.nom }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actions-{{ epreuve.pk }}">
+                            <li><a class="dropdown-item" href="{% url 'editer_epreuve' hash_epreuve %}">Modifier les paramètres</a></li>
+                            <li><a class="dropdown-item" href="{% url 'gerer_epreuve' hash_epreuve 'exercices' %}">Gérer les exercices</a></li>
+                            <li><a class="dropdown-item" href="{% url 'gerer_epreuve' hash_epreuve 'groupes' %}">Gérer les groupes inscrits</a></li>
+                            <li><a class="dropdown-item" href="{% url 'gerer_epreuve' hash_epreuve 'comite' %}">Gérer le comité</a></li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item text-danger" href="{% url 'gerer_epreuve' hash_epreuve 'suppression' %}">Supprimer l’épreuve</a></li>
-                        {% endif %}
-                    </ul>
+                            <li>
+                                <form method="post" action="{% url 'copier_epreuve' hash_epreuve %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item">Copier l’épreuve</button>
+                                </form>
+                            </li>
+                            <li><a class="dropdown-item" href="{% url 'exporter_epreuve' hash_epreuve %}">Exporter l’épreuve (JSON)</a></li>
+                            {% if epreuve.pk == olympiades_epreuve_id %}
+                                <li><a class="dropdown-item" href="{% url 'exporter_inscriptions_olympiades_csv' %}">Exporter les inscriptions (CSV)</a></li>
+                            {% endif %}
+                            {% if request.user.pk == epreuve.referent_id %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="{% url 'gerer_epreuve' hash_epreuve 'suppression' %}">Supprimer l’épreuve</a></li>
+                            {% endif %}
+                        </ul>
+                    </div>
                 </div>
             </li>
             {% endwith %}
         {% empty %}
-            <li class="list-group-item">Aucune épreuve à gérer.</li>
+            <li class="jury-vide">Aucune épreuve à gérer pour le moment.</li>
         {% endfor %}
     </ul>
 </main>
