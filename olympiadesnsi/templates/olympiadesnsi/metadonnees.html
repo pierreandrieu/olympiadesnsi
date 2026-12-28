@@ -1,0 +1,10 @@
+{% if referencement %}
+    <meta name="description" content="{{ referencement.description }}">
+    <link rel="canonical" href="{{ referencement.canonique }}">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="Olympiades NSI">
+    <meta property="og:title" content="{{ referencement.titre }}">
+    <meta property="og:description" content="{{ referencement.description }}">
+    <meta property="og:url" content="{{ referencement.canonique }}">
+{% endif %}

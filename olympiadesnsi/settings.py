@@ -39,6 +39,10 @@ config = AutoConfig(search_path=BASE_DIR)
 SECRET_KEY = config('SECRET_KEY')
 CAPTCHA = config('CAPTCHA', default=True, cast=bool)
 OLYMPIADES_EPREUVE_ID = config("OLYMPIADES_EPREUVE_ID", default=0, cast=int)
+# Origine canonique de l'instance publique, sans chemin ni barre finale.
+OLYMPIADES_URL_PUBLIQUE = config(
+    "OLYMPIADES_URL_PUBLIQUE", default="https://ac-versailles.olympiades-nsi.fr"
+).strip().rstrip("/")
 # Informations publiques à renseigner après validation institutionnelle.
 OLYMPIADES_DONNEES_SAUVEGARDES_ACTIVES = config("OLYMPIADES_DONNEES_SAUVEGARDES_ACTIVES", default=False, cast=bool)
 OLYMPIADES_DONNEES_VALIDEE = config("OLYMPIADES_DONNEES_VALIDEE", default=False, cast=bool)
@@ -131,6 +135,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "olympiadesnsi.referencement.IndexationPublique",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -162,6 +167,7 @@ TEMPLATES = [
             "context_processors": [
                 "django.template.context_processors.debug",
                 "django.template.context_processors.request",
+                "olympiadesnsi.referencement.contexte_referencement",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 'olympiadesnsi.context_processors.static_version',

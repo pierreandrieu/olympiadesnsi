@@ -4,7 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Diagnostic du poste — Olympiades NSI</title>
+    <title>{{ referencement.titre|default:"Diagnostic du poste — Olympiades NSI" }}</title>
+    {% include "olympiadesnsi/metadonnees.html" %}
     <link rel="stylesheet" href="{% static 'css/fiabilite.css' %}?v={{ STATIC_VERSION }}">
     <link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.css' %}?v={{ STATIC_VERSION }}">
     <link rel="stylesheet" href="{% static 'css/navigation.css' %}?v={{ STATIC_VERSION }}">
