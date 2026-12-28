@@ -19,24 +19,52 @@
             <a class="btn accueil-bouton-annale" href="{% url 'annale_2025' %}">Découvrir le sujet 2025 →</a>
         </aside>
     </header>
-    <div class="accueil-chiffres-ensemble">
-        <section class="accueil-chiffres-groupe accueil-chiffres-concours" aria-labelledby="titre-chiffres-concours">
-            <h2 id="titre-chiffres-concours">Le concours</h2>
-            <dl>
-                <div><dt>Épreuve pratique</dt><dd>1 h 40</dd></div>
-                <div><dt>Élèves par équipe</dt><dd>1 à 3</dd></div>
-                <div><dt>Académies</dt><dd>3</dd></div>
-            </dl>
-        </section>
-        <section class="accueil-chiffres-groupe accueil-chiffres-bilan" aria-labelledby="titre-bilan-2026">
-            <h2 id="titre-bilan-2026">Bilan de l'édition 2026</h2>
-            <dl>
-                <div><dt>Équipes présentes</dt><dd>212</dd></div>
-                <div><dt>Exercices</dt><dd>9</dd></div>
-                <div><dt>Équipes ayant tout validé</dt><dd>6</dd></div>
-            </dl>
-        </section>
-    </div>
+    <section class="accueil-chiffres-groupe accueil-chiffres-concours mt-3"
+             aria-labelledby="titre-chiffres-concours">
+        <h2 id="titre-chiffres-concours">Le concours</h2>
+        <dl>
+            <div><dt>Épreuve pratique</dt><dd>1 h 40</dd></div>
+            <div><dt>Élèves par équipe</dt><dd>1 à 3</dd></div>
+            <div><dt>Académies</dt><dd>3</dd></div>
+        </dl>
+    </section>
+
+    <section class="accueil-chiffres-groupe accueil-chiffres-bilan mt-3"
+             aria-labelledby="titre-bilan-2026">
+        <h2 id="titre-bilan-2026">Bilan de l'édition 2026</h2>
+        <dl>
+            <div><dt>Équipes présentes</dt><dd>212</dd></div>
+            <div><dt>Exercices</dt><dd>9</dd></div>
+            <div><dt>Équipes ayant tout validé</dt><dd>6</dd></div>
+        </dl>
+    </section>
+    <section class="accueil-section" aria-labelledby="titre-inscriptions">
+        <h2 id="titre-inscriptions">Modalités d'inscription</h2>
+
+        <div class="accueil-preparation-carte">
+            <p>Les professeurs de NSI inscrivent leurs équipes à l'aide de leur adresse électronique académique. Un identifiant par équipe leur est envoyé par courriel.</p>
+
+            <p>Pour figurer au palmarès de l'académie de Versailles, les élèves doivent être inscrits aux deux épreuves. Une équipe de l'épreuve pratique peut néanmoins réunir des élèves inscrits et non inscrits à l'épreuve théorique.</p>
+
+            <p class="mb-0">Le nom, le prénom et l'adresse électronique des élèves ne sont pas demandés lors de l'inscription. Les enseignants gèrent l'attribution des identifiants aux équipes.</p>
+        </div>
+    </section>
+
+    <section class="accueil-section" aria-labelledby="titre-preparation">
+        <h2 id="titre-preparation">Préparer l'édition 2027</h2>
+        <div class="accueil-preparation">
+            <article class="accueil-preparation-carte">
+                <h3>Les nouveautés de cette année</h3>
+                <p>Découvrez les améliorations apportées à la plateforme pour les candidats et les enseignants.</p>
+                <a href="{% url 'nouveautes' %}">Découvrir les nouveautés →</a>
+            </article>
+            <article class="accueil-preparation-carte">
+                <h3>Vérifier les postes informatiques</h3>
+                <p>Anticipez les éventuelles difficultés techniques avant le jour du concours.</p>
+                <a href="{% url 'diagnostic_client' %}">Lancer le diagnostic →</a>
+            </article>
+        </div>
+    </section>
     <section class="accueil-section" aria-labelledby="titre-acces">
         <h2 id="titre-acces">Accéder à la plateforme</h2>
         <div class="accueil-grille">
@@ -53,40 +81,6 @@
                 <a class="btn btn-outline-primary" href="{% url 'login_organisateur' %}">Accéder à l'espace jury →</a>
             </article>
         </div>
-    </section>
-    <section class="accueil-section" aria-labelledby="titre-preparation">
-        <h2 id="titre-preparation">Préparer l'édition 2027</h2>
-        <div class="accueil-preparation">
-            <article class="accueil-preparation-carte">
-                <h3>Les nouveautés de cette année</h3>
-                <p>Découvrez les améliorations apportées à la plateforme pour les candidats et les enseignants.</p>
-                <a href="{% url 'nouveautes' %}">Découvrir les nouveautés →</a>
-            </article>
-            <article class="accueil-preparation-carte">
-                <h3>Vérifier les postes informatiques</h3>
-                <p>Anticipez les éventuelles difficultés techniques avant le jour du concours.</p>
-                <a href="{% url 'diagnostic_client' %}">Lancer le diagnostic →</a>
-            </article>
-        </div>
-    </section>
-    <section class="accueil-section" aria-labelledby="titre-deroulement">
-        <h2 id="titre-deroulement">Le déroulement du concours</h2>
-        <div class="accueil-grille accueil-epreuves">
-            <article>
-                <h3>Épreuve théorique</h3>
-                <p>Sur papier, les élèves mobilisent leurs connaissances et leur raisonnement pour résoudre des problèmes informatiques.</p>
-            </article>
-            <article>
-                <h3>Épreuve pratique</h3>
-                <p>En équipe, les élèves relèvent des défis de programmation : déchiffrer un message, traiter des données ou résoudre un problème de logique.</p>
-            </article>
-        </div>
-    </section>
-    <section class="accueil-section accueil-inscriptions" aria-labelledby="titre-inscriptions">
-        <h2 id="titre-inscriptions">Modalités d'inscription</h2>
-        <p>Les professeurs de NSI inscrivent leurs équipes à l'aide de leur adresse électronique académique. Un identifiant par équipe leur est envoyé par courriel.</p>
-        <p>Pour figurer au palmarès de l'académie de Versailles, les élèves doivent être inscrits aux deux épreuves. Une équipe de l'épreuve pratique peut néanmoins réunir des élèves inscrits et non inscrits à l'épreuve théorique.</p>
-        <p>Le nom, le prénom et l'adresse électronique des élèves ne sont pas demandés lors de l'inscription. Les enseignants gèrent l'attribution des identifiants aux équipes.</p>
     </section>
 </div>
 {% endblock %}
