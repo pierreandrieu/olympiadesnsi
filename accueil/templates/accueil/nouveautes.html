@@ -31,9 +31,29 @@
     </section>
 
     <section>
-        <h2>Vérifier les postes informatiques en amont du concours</h2>
-        <p>Une page permet de vérifier rapidement le fonctionnement de la plateforme sur les ordinateurs du lycée. Cette page de diagnostic permet d'anticiper les problèmes éventuels de navigateurs.</p>
-        <a href="{% url 'diagnostic_client' %}">Vérifier un poste informatique</a>
+        <h2>Préparer les postes informatiques</h2>
+
+        <p>
+            Avant le concours, nous vous recommandons de vérifier le bon fonctionnement
+            de la plateforme sur les ordinateurs qui seront utilisés par les élèves.
+        </p>
+
+        <ul>
+            <li>
+                <a href="{% url 'diagnostic_client' %}">Vérifier la compatibilité du navigateur</a>
+                grâce à notre outil de diagnostic.
+            </li>
+            <li>
+                Tester une annale dans les conditions du concours : connexion,
+                exécution d'un programme Python et validation d'une réponse.
+            </li>
+            <li>
+                En cas de difficulté, essayer le <strong>mode simplifié</strong>,
+                accessible depuis chaque exercice. Ce mode est conçu pour offrir
+                une meilleure compatibilité avec les navigateurs anciens et les
+                environnements informatiques soumis à des restrictions de sécurité.
+            </li>
+        </ul>
     </section>
 </main>
 {% endblock %}
